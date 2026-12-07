@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { cn } from '@desktop/utils/classNames';
 
 import styles from './MarkdownTextToggle.module.scss';
 
@@ -63,7 +64,7 @@ export const MarkdownTextToggle: FC<MarkdownTextToggleProps> = ({
   return (
     <button
       type="button"
-      className={[styles.toggle, className].filter(Boolean).join(' ')}
+      className={cn(styles.toggle, className)}
       onClick={onToggle}
       onMouseDown={(e) => e.preventDefault()}
       title={title}

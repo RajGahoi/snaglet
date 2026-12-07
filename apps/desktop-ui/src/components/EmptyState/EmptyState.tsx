@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+import { cn } from '@desktop/utils/classNames';
 import { AutofitHeading } from '../AutofitHeading';
 import styles from './EmptyState.module.scss';
 
@@ -40,7 +41,7 @@ export const EmptyState: FC<EmptyStateProps> = ({
   role = 'status',
   className,
 }) => {
-  const cls = [styles.root, styles[layout], className].filter(Boolean).join(' ');
+  const cls = cn(styles.root, styles[layout], className);
   return (
     <div className={cls} role={role}>
       {icon && (

@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
+import { cn } from '@desktop/utils/classNames';
 import { Tooltip, type TooltipSide } from './Tooltip';
 import styles from './Tooltip.module.scss';
 
@@ -22,11 +23,7 @@ const keepClickOnHint = (event: MouseEvent<HTMLSpanElement>) => event.preventDef
  */
 export function HelpTooltip({ label, ariaLabel, side = 'left', className }: HelpTooltipProps) {
   return (
-    <Tooltip
-      label={label}
-      side={side}
-      className={[styles.helpBubble, className].filter(Boolean).join(' ')}
-    >
+    <Tooltip label={label} side={side} className={cn(styles.helpBubble, className)}>
       <span
         role="button"
         tabIndex={0}
