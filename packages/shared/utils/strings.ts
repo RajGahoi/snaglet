@@ -106,3 +106,11 @@ export function recencyScore(createdAt: string, windowDays = 120): number {
 export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+/**
+ * Collapse CR/LF runs to a space and escape brackets and backslashes so a
+ * label cannot break out of Markdown `[label](href)` syntax.
+ */
+export function escapeMarkdownLinkLabel(label: string): string {
+  return label.replace(/[\r\n]+/g, ' ').replace(/[[\]\\]/g, '\\$&');
+}
