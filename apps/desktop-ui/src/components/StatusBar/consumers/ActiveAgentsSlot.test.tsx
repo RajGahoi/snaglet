@@ -13,7 +13,7 @@ import {
 import { StatusBar } from '../StatusBar';
 import { StatusBarProvider } from '../StatusBarContext';
 import { ActiveAgentsSlot } from './ActiveAgentsSlot';
-import { formatElapsed } from './ActiveAgentsPopover';
+import { formatElapsed } from '@desktop/utils/formatElapsed';
 
 const threadRun = (overrides: Partial<ActiveWorkItem> = {}): ActiveWorkItem => ({
   id: 'run-1',
