@@ -3,7 +3,7 @@ import { defaultCursorSpec, type CursorSpec } from '@snaglet/shared/cursor';
 import { FlowerAvatar } from '@desktop/components/agentCursor/FlowerAvatar';
 import styles from './PartyAvatar.module.scss';
 
-/** One side of a DM conversation, as far as its avatar needs to know. */
+/** One side of a home thread, as far as its avatar needs to know. */
 export type PartyAvatarParty =
   | {
       kind: 'agent';
@@ -20,7 +20,7 @@ interface PartyAvatarProps {
 }
 
 /**
- * The avatar beside an agent's name in a DM: its uploaded picture or its
+ * The avatar beside an agent's name in a home thread: its uploaded picture or its
  * generated flower (as in the Agents roster). The user has none (see
  * PartyName). Decorative: the name always sits next to it.
  */

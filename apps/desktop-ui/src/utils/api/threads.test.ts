@@ -175,12 +175,15 @@ describe('threadsApi.get — project scope', () => {
 });
 
 describe('threadsApi.get — thread kind', () => {
-  it('carries a DM thread’s kind, and leaves it unset when the server omits it', async () => {
+  it('carries a home thread’s kind and agent, and leaves kind unset when the server omits it', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ success: true, data: { id: 'thread-dm-1', kind: 'dm' } }),
+        json: async () => ({
+          success: true,
+          data: { id: 'thread-home-1', kind: 'home', home_agent_id: 'agent-1' },
+        }),
       })
       .mockResolvedValueOnce({
         ok: true,
@@ -191,9 +194,28 @@ describe('threadsApi.get — thread kind', () => {
         json: async () => ({ success: true, data: { id: 'thread-2' } }),
       });
     vi.stubGlobal('fetch', fetchMock);
-    await expect(threadsApi.get('thread-dm-1')).resolves.toMatchObject({ kind: 'dm' });
-    await expect(threadsApi.get('thread-1')).resolves.toMatchObject({ kind: 'chat' });
+    await expect(threadsApi.get('thread-home-1')).resolves.toMatchObject({
+      kind: 'home',
+      homeAgentId: 'agent-1',
+    });
+    const chat = await threadsApi.get('thread-1');
+    expect(chat.kind).toBe('chat');
+    expect(chat.homeAgentId).toBeUndefined();
     expect((await threadsApi.get('thread-2')).kind).toBeUndefined();
+  });
+});
+
+describe('threadsApi.markRead', () => {
+  it('posts to the thread read route', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, data: null }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await threadsApi.markRead('thread-home-1');
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/threads\/thread-home-1\/read$/);
+    expect(init.method).toBe('POST');
   });
 });
 

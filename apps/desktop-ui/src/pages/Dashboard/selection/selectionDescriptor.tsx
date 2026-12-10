@@ -35,7 +35,7 @@ export type SelectionKind =
   | 'doc'
   | 'file'
   | 'thread'
-  | 'dm'
+  | 'home-thread'
   | 'image'
   | 'calendar'
   | 'project'
@@ -265,11 +265,11 @@ function selectionDescriptor(
       icon: <ChatBubbleIcon />,
     };
   }
-  if (selection.kind === 'dm') {
+  if (selection.kind === 'home-thread') {
     return {
-      kind: 'dm',
+      kind: 'home-thread',
       id: selection.thread_id,
-      title: selection.title || 'Direct messages',
+      title: selection.title || 'Home thread',
       icon: <HomeThreadIcon size={14} />,
     };
   }

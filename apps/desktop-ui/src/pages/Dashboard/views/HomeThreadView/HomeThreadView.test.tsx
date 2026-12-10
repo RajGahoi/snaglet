@@ -1,9 +1,8 @@
 /**
- * HomeThreadView — one DM conversation in the detail pane: chat bubbles with each
- * author's avatar and name, a composer only when the user is a party (a user
- * to agent thread sends through the normal chat path), read marking on open
- * and on arrival, Clear (and Delete for an agent-to-agent DM only), and Fork
- * to the workspace.
+ * HomeThreadView — an agent's home thread in the detail pane: chat bubbles with
+ * each author's avatar and name, a composer that sends through the normal chat
+ * path, read marking on open and on arrival, Clear and Fork (never Delete),
+ * and closing when the agent is deleted.
  *
  * The realtime transcript (`useChatStream`) and the rich composer are stubbed;
  * the message list is the real shared component.
@@ -21,8 +20,7 @@ vi.hoisted(() => {
 
 const api = vi.hoisted(() => ({
   listParticipants: vi.fn(),
-  markDmRead: vi.fn(),
-  deleteThread: vi.fn(),
+  markRead: vi.fn(),
   listAgents: vi.fn(),
   getUser: vi.fn(),
   fork: vi.fn(),
@@ -36,8 +34,7 @@ vi.mock('@desktop/utils/api', async (importOriginal) => {
     threadsApi: {
       ...actual.threadsApi,
       listParticipants: (threadId: string) => api.listParticipants(threadId),
-      markDmRead: (threadId: string) => api.markDmRead(threadId),
-      delete: (threadId: string) => api.deleteThread(threadId),
+      markRead: (threadId: string) => api.markRead(threadId),
       fork: (threadId: string, body: unknown) => api.fork(threadId, body),
     },
   };
@@ -66,7 +63,7 @@ vi.mock('../ChatView/hooks/useChatStream', () => ({
 }));
 vi.mock('../ChatView/Composer/Composer', () => ({
   Composer: ({ onSubmit }: { onSubmit?: (text: string) => void }) => (
-    <button type="button" data-testid="dm-composer" onClick={() => onSubmit?.('hello')}>
+    <button type="button" data-testid="home-composer" onClick={() => onSubmit?.('hello')}>
       composer
     </button>
   ),
@@ -76,12 +73,10 @@ vi.mock('../ChatView/Composer/Composer', () => ({
 vi.mock('../ChatView/ThreadAvatars/ThreadAvatars', () => ({ ThreadAvatars: () => null }));
 
 import { emitLibraryEvent } from '@desktop/utils/workspaceEvents';
-import { onThreadRead } from '@desktop/features/home-thread';
 import { HomeThreadView } from './HomeThreadView';
 
-const THREAD = 'thread-dm-1111111111111-aaaaaaaaa';
+const THREAD = 'thread-home-1111111111111-aaaaaaaaa';
 const AGENT_A = 'test-agent-a';
-const AGENT_B = 'test-agent-b';
 
 function agent(id: string, name: string): SnagletAgent {
   return { id, name, archived: false, archivedAt: null } as unknown as SnagletAgent;
@@ -152,12 +147,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   stream.current = chatStream();
   api.listParticipants.mockResolvedValue([participant('agent', AGENT_A), participant('user')]);
-  api.markDmRead.mockResolvedValue(null);
-  api.deleteThread.mockResolvedValue(null);
-  api.listAgents.mockResolvedValue([
-    agent(AGENT_A, 'Test Agent A'),
-    agent(AGENT_B, 'Test Agent B'),
-  ]);
+  api.markRead.mockResolvedValue(null);
+  api.listAgents.mockResolvedValue([agent(AGENT_A, 'Test Agent A')]);
   api.getUser.mockResolvedValue({ id: 'user-1', name: 'Test User' });
   projectList.projects = [];
   projectList.error = null;
@@ -172,63 +163,21 @@ it('the header offers Clear (opens the clear dialog), not Trim older messages', 
 });
 
 describe('HomeThreadView', () => {
-  it('user to agent thread has a composer', async () => {
+  it('has a composer that sends through the normal chat path', async () => {
     render(<HomeThreadView threadId={THREAD} />);
 
-    const composer = await screen.findByTestId('dm-composer');
-    // The normal chat send: the agent wakes in the pair thread.
+    const composer = await screen.findByTestId('home-composer');
+    // The normal chat send: the agent wakes in its home thread.
     fireEvent.click(composer);
     expect(stream.current?.sendMessage).toHaveBeenCalledWith('hello');
-    expect(screen.queryByText(/read only/i)).toBeNull();
   });
 
-  it('heads the user’s DM as the agent’s home thread', async () => {
-    render(<HomeThreadView threadId={THREAD} title="Test Agent A ↔ Test User" />);
+  it('heads the thread as the agent’s home thread', async () => {
+    render(<HomeThreadView threadId={THREAD} title="Test Agent A · Home thread" />);
 
     expect(
       await screen.findByRole('heading', { name: 'Test Agent A · Home thread' })
     ).toBeInTheDocument();
-  });
-
-  it('heads an agent-to-agent DM with both agents', async () => {
-    api.listParticipants.mockResolvedValue([
-      participant('agent', AGENT_A),
-      participant('agent', AGENT_B),
-    ]);
-    stream.current = chatStream({ participantAgentIds: [AGENT_A, AGENT_B], participantCount: 2 });
-    render(<HomeThreadView threadId={THREAD} />);
-
-    const heading = await screen.findByRole('heading', { name: 'Test Agent A ↔ Test Agent B' });
-    expect(heading).not.toHaveTextContent('Home thread');
-  });
-
-  it('agent to agent thread has no composer', async () => {
-    api.listParticipants.mockResolvedValue([
-      participant('agent', AGENT_A),
-      participant('agent', AGENT_B),
-    ]);
-    stream.current = chatStream({ participantAgentIds: [AGENT_A, AGENT_B], participantCount: 2 });
-    render(<HomeThreadView threadId={THREAD} />);
-
-    await screen.findByText(/read only/i);
-    expect(screen.queryByTestId('dm-composer')).toBeNull();
-    // The user has no read cursor in a conversation between two agents.
-    expect(api.markDmRead).not.toHaveBeenCalled();
-  });
-
-  it('DMs off for the agent: a note in place of the composer, history still readable', async () => {
-    api.listAgents.mockResolvedValue([
-      { ...agent(AGENT_A, 'Test Agent A'), dmEnabled: false },
-      agent(AGENT_B, 'Test Agent B'),
-    ]);
-    stream.current = chatStream({
-      messages: [message({ id: 'message-1', content: 'an earlier reply' })],
-    });
-    render(<HomeThreadView threadId={THREAD} />);
-
-    await screen.findByText('DMs are off for Test Agent A.');
-    expect(screen.queryByTestId('dm-composer')).toBeNull();
-    expect(screen.getByText('an earlier reply')).toBeInTheDocument();
   });
 
   it('marks read only once the history has loaded, once per stored message', async () => {
@@ -238,11 +187,11 @@ describe('HomeThreadView', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(api.markDmRead).not.toHaveBeenCalled();
+    expect(api.markRead).not.toHaveBeenCalled();
 
     stream.current = chatStream({ messages: [message({ id: 'message-1' })] });
     view.rerender(<HomeThreadView threadId={THREAD} />);
-    await waitFor(() => expect(api.markDmRead).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(api.markRead).toHaveBeenCalledTimes(1));
 
     // A re-render, or a history reload, with nothing new stored: no new call.
     stream.current = chatStream({ messages: [message({ id: 'message-1' })], loading: true });
@@ -252,13 +201,13 @@ describe('HomeThreadView', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(api.markDmRead).toHaveBeenCalledTimes(1);
+    expect(api.markRead).toHaveBeenCalledTimes(1);
 
     stream.current = chatStream({
       messages: [message({ id: 'message-1' }), message({ id: 'message-2' })],
     });
     view.rerender(<HomeThreadView threadId={THREAD} />);
-    await waitFor(() => expect(api.markDmRead).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(api.markRead).toHaveBeenCalledTimes(2));
   });
 
   it('shows each message as a bubble with its author’s avatar and name', async () => {
@@ -283,64 +232,36 @@ describe('HomeThreadView', () => {
   });
 
   it('opening a thread marks it read', async () => {
-    const read: string[] = [];
-    const stop = onThreadRead((threadId) => read.push(threadId));
     const view = render(<HomeThreadView threadId={THREAD} />);
-    await waitFor(() => expect(api.markDmRead).toHaveBeenCalledWith(THREAD));
-    // The DMs list hears about it, so its badges clear.
-    await waitFor(() => expect(read).toContain(THREAD));
-    stop();
-    const calls = api.markDmRead.mock.calls.length;
+    await waitFor(() => expect(api.markRead).toHaveBeenCalledWith(THREAD));
+    const calls = api.markRead.mock.calls.length;
 
-    // A DM arriving while the pane is open keeps the thread read.
+    // A message arriving while the pane is open keeps the thread read.
     stream.current = chatStream({ messages: [message({ id: 'message-9' })] });
     view.rerender(<HomeThreadView threadId={THREAD} />);
-    await waitFor(() => expect(api.markDmRead.mock.calls.length).toBeGreaterThan(calls));
+    await waitFor(() => expect(api.markRead.mock.calls.length).toBeGreaterThan(calls));
   });
 
-  it('a home thread offers Clear but no Delete', async () => {
+  it('offers Clear and Fork, never Delete', async () => {
     render(<HomeThreadView threadId={THREAD} />);
 
     expect(await screen.findByRole('button', { name: 'Clear' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fork thread to workspace' })).toBeInTheDocument();
     await screen.findByRole('heading', { name: 'Test Agent A · Home thread' });
-    expect(screen.queryByRole('button', { name: 'Delete conversation' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /delete/i })).toBeNull();
   });
 
-  it('shows no Delete until it knows whose conversation it is', async () => {
-    api.listParticipants.mockReturnValue(new Promise(() => {}));
-    render(<HomeThreadView threadId={THREAD} />);
-
-    expect(await screen.findByRole('button', { name: 'Clear' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete conversation' })).toBeNull();
-  });
-
-  it('Delete removes a whole agent-to-agent DM and closes the pane', async () => {
-    api.listParticipants.mockResolvedValue([
-      participant('agent', AGENT_A),
-      participant('agent', AGENT_B),
-    ]);
-    stream.current = chatStream({ participantAgentIds: [AGENT_A, AGENT_B], participantCount: 2 });
+  it('closes once when its agent (and so the thread) is deleted', async () => {
     const onClosePane = vi.fn();
     render(<HomeThreadView threadId={THREAD} onClosePane={onClosePane} />);
-
-    expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete conversation' }));
-
-    await waitFor(() => expect(onClosePane).toHaveBeenCalledTimes(1));
-    expect(api.deleteThread).toHaveBeenCalledWith(THREAD);
-    // The server's thread-deleted echo does not close a second pane.
-    act(() => emitLibraryEvent({ type: 'deleted', kind: 'thread', id: THREAD }));
-    expect(onClosePane).toHaveBeenCalledTimes(1);
-  });
-
-  it('closes when the conversation is deleted elsewhere', async () => {
-    const onClosePane = vi.fn();
-    render(<HomeThreadView threadId={THREAD} onClosePane={onClosePane} />);
-    await screen.findByTestId('dm-composer');
+    await screen.findByTestId('home-composer');
 
     act(() => emitLibraryEvent({ type: 'deleted', kind: 'thread', id: 'thread-other' }));
     expect(onClosePane).not.toHaveBeenCalled();
+    act(() => emitLibraryEvent({ type: 'deleted', kind: 'thread', id: THREAD }));
+    expect(onClosePane).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Home thread deleted')).toBeInTheDocument();
+    // A second echo of the same delete does not close a second pane.
     act(() => emitLibraryEvent({ type: 'deleted', kind: 'thread', id: THREAD }));
     expect(onClosePane).toHaveBeenCalledTimes(1);
   });

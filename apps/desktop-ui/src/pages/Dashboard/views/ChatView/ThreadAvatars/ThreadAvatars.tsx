@@ -18,9 +18,9 @@ interface ThreadAvatarsProps {
   participantAgentIds?: readonly string[];
   /** What each agent is doing, as the chat stream reports it; a compacting one says so. */
   agentStatuses?: ReadonlyMap<string, AgentStatus>;
-  /** False in a subagent's thread and in a DM: no agent can join either. */
+  /** False in a subagent's thread and in a home thread: no agent can join either. */
   canAdd?: boolean;
-  /** False in a DM, whose two parties are fixed. */
+  /** False in a home thread, whose two parties are fixed. */
   canRemove?: boolean;
   /** Open this agent's popover (a deep link from the workspace tree or a chip). */
   focusAgentId?: string | null;

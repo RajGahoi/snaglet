@@ -1,16 +1,7 @@
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FC,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
 import type { SnagletAgent } from '@snaglet/shared/types';
 import { Button, EmptyState } from '@desktop/components';
-import { PartyAvatar, PartyName, emitThreadRead } from '@desktop/features/home-thread';
+import { PartyAvatar, PartyName } from '@desktop/features/home-thread';
 import {
   agentsApi,
   threadsApi,
@@ -39,9 +30,9 @@ import styles from './HomeThreadView.module.scss';
 
 interface HomeThreadViewProps {
   threadId: string;
-  /** Pane title cache (the server's "A ↔ B"), shown until the parties load. */
+  /** Pane title cache, shown until the agent loads. */
   title?: string | null;
-  /** Close the pane this view renders in (the conversation was deleted). */
+  /** Close the pane this view renders in (its agent, and with it the thread, was deleted). */
   onClosePane?: () => void;
 }
 
@@ -71,19 +62,16 @@ function agentAuthor(agentId: string, agent: SnagletAgent | null): MessageAuthor
 }
 
 /**
- * One direct-message conversation, read like a chat app (each bubble shows
- * its author's avatar and name) on top of the ordinary thread transcript,
- * stream and composer. The user's DM with an agent is its "home thread" and
- * sends through the normal chat path, so the agent answers; the agent's
- * avatar above the composer opens its settings for this thread, with no way
- * to add or remove an agent. An agent-to-agent DM ("A ↔ B") is read-only for
- * the user.
+ * An agent's home thread: the user's standing conversation with one agent,
+ * read like a chat app (each bubble shows its author's avatar and name) on top
+ * of the ordinary thread transcript, stream and composer. Sending goes through
+ * the normal chat path, so the agent answers; its avatar above the composer
+ * opens its settings for this thread, with no way to add or remove an agent.
  *
- * The open pane keeps the thread marked read. With the agent's DMs off the
- * composer gives way to a note. A home thread has Clear (it permanently
- * deletes the messages) but no Delete; an agent-to-agent DM can be deleted
- * whole. Fork first copies a home thread into a workspace thread. The pane
- * closes when the thread is deleted anywhere.
+ * The open pane keeps the thread marked read. A home thread lives exactly as
+ * long as its agent: it offers Clear (permanently deletes the messages) and
+ * Fork (copies the history into a workspace thread), never Delete. The pane
+ * closes when the agent is deleted.
  */
 export const HomeThreadView: FC<HomeThreadViewProps> = ({
   threadId,
@@ -120,8 +108,6 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
   const [participants, setParticipants] = useState<ThreadParticipant[] | null>(null);
   const [participantsError, setParticipantsError] = useState<string | null>(null);
   const [agents, setAgents] = useState<ReadonlyMap<string, SnagletAgent>>(() => new Map());
-  // Settled either way: the composer waits for it, so DMs off never flashes one.
-  const [agentsSettled, setAgentsSettled] = useState(false);
   const [userName, setUserName] = useState('You');
 
   useEffect(() => {
@@ -141,19 +127,13 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
 
   useEffect(() => {
     let canceled = false;
-    // Archived agents too: their DMs still name and draw them.
-    agentsApi
-      .list({ includeArchived: true })
-      .then(
-        (rows) => {
-          if (!canceled) setAgents(new Map(rows.map((agent) => [agent.id, agent])));
-        },
-        (err: unknown) =>
-          console.error('HomeThreadView: failed to load agents', getErrorMessage(err))
-      )
-      .finally(() => {
-        if (!canceled) setAgentsSettled(true);
-      });
+    // Archived agents too: their home threads still name and draw them.
+    agentsApi.list({ includeArchived: true }).then(
+      (rows) => {
+        if (!canceled) setAgents(new Map(rows.map((agent) => [agent.id, agent])));
+      },
+      (err: unknown) => console.error('HomeThreadView: failed to load agents', getErrorMessage(err))
+    );
     userProfileApi.get().then(
       (profile) => {
         if (!canceled && profile.name.trim()) setUserName(profile.name.trim());
@@ -166,11 +146,6 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
     };
   }, []);
 
-  const userIsParty = participants?.some((p) => p.kind === 'user') ?? false;
-  // Only an agent-to-agent DM offers Delete. A home thread has Clear (it
-  // permanently deletes the messages) and nothing more; while the parties are
-  // unknown neither shows, so Delete never flashes on a home thread.
-  const deletable = participants != null && !userIsParty;
   const agentIds = useMemo(() => {
     const fromParticipants = (participants ?? [])
       .filter((p) => p.kind === 'agent' && p.agentId)
@@ -211,23 +186,18 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
     [knownAuthors, userAuthor]
   );
 
-  // Read once the history is in, then once per newly stored message: only
-  // when the user is a party (agent-to-agent DMs hold no user cursor). Each
-  // read refreshes the DMs list, so a re-render or a history reload with
-  // nothing new stored sends nothing.
+  // Read once the history is in, then once per newly stored message, so a
+  // re-render or a history reload with nothing new stored sends nothing.
   const newestId = newestStoredId(messages);
   const markedThrough = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (loading || !userIsParty) return;
+    if (loading) return;
     if (markedThrough.current === newestId) return;
     markedThrough.current = newestId;
-    threadsApi
-      .markDmRead(threadId)
-      .then(() => emitThreadRead(threadId))
-      .catch((err: unknown) => {
-        console.error('HomeThreadView: failed to mark the DM read', getErrorMessage(err));
-      });
-  }, [threadId, newestId, loading, userIsParty]);
+    threadsApi.markRead(threadId).catch((err: unknown) => {
+      console.error('HomeThreadView: failed to mark the thread read', getErrorMessage(err));
+    });
+  }, [threadId, newestId, loading]);
 
   // Deleted here or elsewhere: the pane goes, once.
   const [gone, setGone] = useState(false);
@@ -245,20 +215,6 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
       }),
     [threadId, close]
   );
-
-  const [deleting, setDeleting] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const deleteConversation = async () => {
-    setDeleting(true);
-    setActionError(null);
-    try {
-      await threadsApi.delete(threadId);
-      close();
-    } catch (err) {
-      setActionError(`Couldn’t delete the conversation: ${getErrorMessage(err)}`);
-      setDeleting(false);
-    }
-  };
 
   // Prefer the app's own pane navigation when HomeThreadView is mounted inside the
   // Dashboard; fall back to the global open-thread bus otherwise (e.g. an
@@ -282,8 +238,8 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
     return (
       <div className={styles.shell}>
         <EmptyState
-          title="Conversation deleted"
-          body={userIsParty ? 'This home thread was deleted.' : 'This DM conversation was deleted.'}
+          title="Home thread deleted"
+          body="Its agent was deleted, and its home thread with it."
         />
       </div>
     );
@@ -296,24 +252,7 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
     month: 'short',
     day: 'numeric',
   })}`;
-  // The user's own DM is the agent's home thread; a DM between two agents
-  // names both.
-  const heading: ReactNode =
-    participants && agentNames.length > 0
-      ? userIsParty
-        ? homeThreadTitle
-        : agentNames.map((name, i) => (
-            <Fragment key={i}>
-              {i > 0 ? ' ↔ ' : null}
-              {name}
-            </Fragment>
-          ))
-      : title;
   const replyTo = agentIds[0] ? (agentNameById.get(agentIds[0]) ?? 'the agent') : 'the agent';
-  // The other party turned DMs off: the history stays, sending stops.
-  const dmsOffFor = userIsParty
-    ? agentIds.map((id) => agents.get(id)).find((agent) => agent?.dmEnabled === false)
-    : undefined;
   const placeholder = loading
     ? 'Loading…'
     : historyError
@@ -342,54 +281,36 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
             );
           })}
         </span>
-        <h2 className={styles.title}>{heading || 'Direct messages'}</h2>
+        <h2 className={styles.title}>
+          {agentNames.length > 0 && participants ? homeThreadTitle : title || 'Home thread'}
+        </h2>
         <span className={styles.actions}>
-          {userIsParty && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Fork thread to workspace"
-              disabled={!hasMessages || working}
-              title={
-                working
-                  ? 'The agent is replying — wait for it to finish, then fork'
-                  : hasMessages
-                    ? 'Copy this conversation’s history into a new workspace thread'
-                    : 'Nothing to fork — this thread has no messages yet'
-              }
-              onClick={() => setShowFork(true)}
-            >
-              <span className={styles.forkLabelLong}>Fork thread to workspace</span>
-              <span className={styles.forkLabelShort} aria-hidden>
-                Fork
-              </span>
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Fork thread to workspace"
+            disabled={!hasMessages || working}
+            title={
+              working
+                ? 'The agent is replying — wait for it to finish, then fork'
+                : hasMessages
+                  ? 'Copy this conversation’s history into a new workspace thread'
+                  : 'Nothing to fork — this thread has no messages yet'
+            }
+            onClick={() => setShowFork(true)}
+          >
+            <span className={styles.forkLabelLong}>Fork thread to workspace</span>
+            <span className={styles.forkLabelShort} aria-hidden>
+              Fork
+            </span>
+          </Button>
           <ClearThreadButton onClear={() => setShowClear(true)} />
-          {deletable && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={styles.deleteButton}
-              aria-label="Delete conversation"
-              title="Delete this whole conversation; the next DM starts a new one"
-              disabled={deleting}
-              onClick={() => void deleteConversation()}
-            >
-              Delete
-            </Button>
-          )}
         </span>
       </header>
 
-      {actionError && (
-        <p className={styles.error} role="alert">
-          {actionError}
-        </p>
-      )}
       {participantsError && (
         <p className={styles.error} role="alert">
-          Couldn’t load who is in this conversation: {participantsError}
+          Couldn’t load this home thread’s agent: {participantsError}
         </p>
       )}
 
@@ -439,32 +360,22 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
           />
         ))}
         <CursorApprovalPrompts />
-        {userIsParty && (
-          <ThreadAvatars
-            threadId={threadId}
-            participantAgentIds={agentIds}
-            agentStatuses={agentStatuses}
-            canAdd={false}
-            canRemove={false}
-          />
-        )}
-        {userIsParty && dmsOffFor ? (
-          <p className={styles.readOnly}>DMs are off for {dmsOffFor.name}.</p>
-        ) : userIsParty && agentsSettled ? (
-          <Composer
-            placeholder={placeholder}
-            threadId={threadId}
-            onSubmit={ready ? sendMessage : undefined}
-            working={working}
-            onStop={stopGeneration}
-            restoreText={lastSendError?.text ?? null}
-            onRestored={clearSendError}
-          />
-        ) : participants && !userIsParty ? (
-          <p className={styles.readOnly}>
-            Read only: a conversation between two agents. You can read or delete it.
-          </p>
-        ) : null}
+        <ThreadAvatars
+          threadId={threadId}
+          participantAgentIds={agentIds}
+          agentStatuses={agentStatuses}
+          canAdd={false}
+          canRemove={false}
+        />
+        <Composer
+          placeholder={placeholder}
+          threadId={threadId}
+          onSubmit={ready ? sendMessage : undefined}
+          working={working}
+          onStop={stopGeneration}
+          restoreText={lastSendError?.text ?? null}
+          onRestored={clearSendError}
+        />
       </div>
 
       {showFork && (

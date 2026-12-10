@@ -97,7 +97,7 @@ vi.mock('./HomeThreadView', async () => {
   const { createElement } = await import('react');
   return {
     HomeThreadView: ({ threadId }: { threadId: string }) =>
-      createElement('div', { 'data-testid': 'dm-view' }, `dm ${threadId}`),
+      createElement('div', { 'data-testid': 'home-thread-view' }, `home ${threadId}`),
   };
 });
 vi.mock('./FileView', () => ({ FileView: stubs.nothing }));
@@ -493,10 +493,10 @@ describe('DetailRouter panes under an archived folder', () => {
   });
 });
 
-describe('DetailRouter DM thread', () => {
-  it('routes a DM selection to the DM reading pane', () => {
-    const threadId = 'thread-dm-1111111111111-aaaaaaaaa';
-    render(<DetailRouter selection={{ kind: 'dm', thread_id: threadId }} />);
-    expect(screen.getByTestId('dm-view')).toHaveTextContent(`dm ${threadId}`);
+describe('DetailRouter home thread', () => {
+  it('routes a home thread selection to the home thread view', () => {
+    const threadId = 'thread-home-1111111111111-aaaaaaaaa';
+    render(<DetailRouter selection={{ kind: 'home-thread', thread_id: threadId }} />);
+    expect(screen.getByTestId('home-thread-view')).toHaveTextContent(`home ${threadId}`);
   });
 });

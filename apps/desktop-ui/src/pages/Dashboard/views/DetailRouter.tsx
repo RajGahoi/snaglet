@@ -216,7 +216,7 @@ const DetailRouter: FC<DetailRouterProps> = ({ selection, onReplaceSelection, on
 
   // Threads render directly from their id. Other workspace
   // surfaces need the hydrated node cache populated by useDashboardLayout.
-  // A DM thread opened as a thread (bell, chip, navigate_pane) gets the DM pane.
+  // A home thread opened as a thread (bell, chip, navigate_pane) gets the home thread view.
   if (selection.kind === 'thread') {
     return (
       <ThreadPane
@@ -228,8 +228,8 @@ const DetailRouter: FC<DetailRouterProps> = ({ selection, onReplaceSelection, on
     );
   }
 
-  // A DM conversation: not a workspace node, rendered from its thread id.
-  if (selection.kind === 'dm') {
+  // A home thread: not a workspace node, rendered from its thread id.
+  if (selection.kind === 'home-thread') {
     return (
       <HomeThreadView
         key={selection.thread_id}

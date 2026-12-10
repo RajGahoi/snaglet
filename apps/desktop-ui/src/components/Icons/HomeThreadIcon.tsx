@@ -1,8 +1,8 @@
 import { type FC } from 'react';
 
 /**
- * Glyph for a direct-message conversation (the DM pane's tab): two
- * overlapping speech bubbles, one per side. Outline in `currentColor`; 20px
+ * Glyph for an agent's home thread (its pane's tab): two overlapping speech
+ * bubbles, one for the person and one for the agent. Outline in `currentColor`; 20px
  * by default, smaller in pane chrome.
  */
 export const HomeThreadIcon: FC<{ size?: number }> = ({ size = 20 }) => (

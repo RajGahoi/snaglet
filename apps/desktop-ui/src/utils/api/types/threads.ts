@@ -34,10 +34,13 @@ export interface ThreadSummary {
    */
   parentThreadId?: string | null;
   /**
-   * `'dm'` for a direct-message thread (which opens in the DM pane, never the
-   * chat view); `'chat'` for every other thread. Unset when the server omits it.
+   * `'home'` for an agent's home thread (which opens in the home thread view,
+   * never the chat view); `'chat'` for every other thread. Unset when the
+   * server omits it.
    */
-  kind?: 'chat' | 'dm';
+  kind?: 'chat' | 'home';
+  /** The agent a home thread belongs to; null on every other thread. */
+  homeAgentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -278,19 +281,14 @@ export interface ThreadSummaryRecord {
 }
 
 /**
- * One DM conversation as a member sees it (`GET /api/threads/dm`). `unread`
- * counts the messages the viewing member has not read: the agent's own count
- * when the list was asked for an agent, the local user's otherwise.
+ * An agent's home thread as the local user sees it
+ * (`GET /api/agents/:id/home-thread`). `unread` counts the messages the user
+ * has not read yet.
  */
-export interface DmThreadSummary {
+export interface HomeThreadSummary {
   id: string;
-  /** Server title, "A ↔ B". */
   title: string;
-  /** The other party of the conversation. */
-  withName: string;
-  withKind: 'agent' | 'user';
-  /** Set when the other party is an agent. */
-  withAgentId?: string;
+  agentId: string;
   unread: number;
   lastMessageAt: string | null;
 }

@@ -11,7 +11,7 @@ import type { SidebarViewId } from '../sidebar/views';
 export type DataSearchTab = 'embeddings' | 'backups';
 
 /** The tabs of an agent's page. */
-export type AgentPageTab = 'overview' | 'behavior' | 'capabilities' | 'memories' | 'dms';
+export type AgentPageTab = 'overview' | 'behavior' | 'capabilities' | 'memories' | 'home';
 
 /** The Calendar pane's place in its history: the view and the day it is on. */
 export interface CalendarPaneView {
@@ -76,13 +76,13 @@ export type DetailSelection =
       helperParentThreadId?: string;
     }
   /**
-   * A direct-message conversation (a `kind = 'dm'` thread). DM threads are
-   * not workspace-tree nodes — the shared thread filter hides them from the
-   * tree and the thread lists — so they never hydrate from the tree; the
-   * agent's Direct messages tab and the pane read them by id. `title` names
-   * the pane at once.
+   * An agent's home thread (a `kind = 'home'` thread). Home threads are not
+   * workspace-tree nodes: the shared thread filter keeps them out of the tree
+   * and the thread lists, so they never hydrate from the tree; the agent
+   * page's Home tab and the pane read them by id. `title` names the pane at
+   * once.
    */
-  | { kind: 'dm'; thread_id: string; title?: string }
+  | { kind: 'home-thread'; thread_id: string; title?: string }
   | {
       kind: 'container';
       container_id: string;
@@ -365,9 +365,8 @@ export function sidebarRevealTarget(
       return { view: 'library', id: selection.image_id };
     case 'calendar':
       return { view: 'calendar', id: null };
-    // DM conversations have no sidebar home: they are listed in each agent's
-    // settings (the Direct messages tab), not in an activity-bar view.
-    case 'dm':
+    // Home threads have no sidebar view: each opens from its agent's page.
+    case 'home-thread':
       return null;
     // Project files render inside the workspace tree's file group but are
     // keyed by path, not workspace id — switch to the library view only.
