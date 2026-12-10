@@ -37,7 +37,7 @@
   @include layout-scrollbar-hidden;
 }
 
-// The two parties' avatars, overlapping a little like a chat-app header.
+// The agent's and user's avatars, overlapping a little like a chat-app header.
 .parties {
   display: inline-flex;
   flex: none;

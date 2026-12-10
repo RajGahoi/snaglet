@@ -3,6 +3,8 @@
  */
 import type { RunErrorKind, SubagentNotice, SubagentStatus } from '@snaglet/shared/types';
 
+export type { HomeThreadSummary } from '@snaglet/shared/types';
+
 export interface ThreadSummary {
   id: string;
   /** First agent in the participant list (when present), used where a list
@@ -278,17 +280,4 @@ export interface ThreadSummaryRecord {
   isCurrent: boolean;
   createdAt: string;
   updatedAt: string;
-}
-
-/**
- * An agent's home thread as the local user sees it
- * (`GET /api/agents/:id/home-thread`). `unread` counts the messages the user
- * has not read yet.
- */
-export interface HomeThreadSummary {
-  id: string;
-  title: string;
-  agentId: string;
-  unread: number;
-  lastMessageAt: string | null;
 }
