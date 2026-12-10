@@ -14,6 +14,8 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Commits an agent makes use your own git name and email instead of the agent's name.
+- Every agent has one home thread, made with the agent and shown on its **Home** tab. It can be
+  cleared or forked, never deleted, and goes only when the agent is deleted.
 
 ### Fixed
 
