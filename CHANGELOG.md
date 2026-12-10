@@ -29,6 +29,7 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Removed
 
 - Compact all is gone from thread settings; use Compact on each agent's avatar.
+- Agent to agent static messaging removed after the experiment proved no benefit.
 
 ## [1.0.2] - 2026-12-06
 
