@@ -17,7 +17,6 @@ import type { DbQueryable } from '@snaglet/db/db';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import { Threads, type ThreadRow } from '@snaglet/db/tables/threads';
 import { Users } from '@snaglet/db/tables/users';
-import type { HomeThreadSummary } from '@snaglet/shared/types';
 import { generateId } from '@snaglet/shared/utils';
 
 /**
@@ -46,9 +45,4 @@ async function createForAgent(
   return thread;
 }
 
-/** The agent's home thread with `userId`'s unread count, or null when the agent has none. */
-function getForAgent(agentId: string, userId: string): Promise<HomeThreadSummary | null> {
-  return Threads.findHomeSummary(agentId, userId);
-}
-
-export const HomeThreadService = { createForAgent, getForAgent } as const;
+export const HomeThreadService = { createForAgent } as const;

@@ -29,6 +29,7 @@ import {
   Agents,
   type AgentRow,
   type AgentPurgeResult,
+  type CreateAgentInput,
   type UpdateAgentInput,
 } from '@snaglet/db/tables/agents';
 import { Models } from '@snaglet/db/tables/models';
@@ -125,6 +126,13 @@ export type SnagletAgentCreate = Omit<
 export type SnagletAgentUpdate = Partial<
   Omit<SnagletAgent, 'id' | 'createdAt' | 'updatedAt' | 'archived' | 'archivedAt' | 'deletedAt'>
 >;
+
+/** Create a top-level agent together with its home thread, in one transaction. */
+function createWithHomeThread(input: CreateAgentInput): Promise<AgentRow> {
+  return Agents.createWith(input, (tx) =>
+    HomeThreadService.createForAgent({ id: input.id, name: input.name }, tx)
+  );
+}
 
 /**
  * Delete the agent's home thread, with its runs and activity, before the
@@ -260,16 +268,13 @@ async function ensureDefaults(): Promise<void> {
         // No provider or model: each adopts a connected one on its first run.
         const guardedOverrides = await withGuardedConfirmationDefaults(null);
         for (const agent of STARTER_AGENTS) {
-          await Agents.createWith(
-            {
-              id: agent.id,
-              name: agent.name,
-              role: agent.role,
-              ...starterAgentDefaults(agent),
-              toolOverrides: guardedOverrides,
-            },
-            (tx) => HomeThreadService.createForAgent(agent, tx)
-          );
+          await createWithHomeThread({
+            id: agent.id,
+            name: agent.name,
+            role: agent.role,
+            ...starterAgentDefaults(agent),
+            toolOverrides: guardedOverrides,
+          });
         }
       }
       seededDefaults = true;
@@ -316,41 +321,38 @@ export const agentService = {
 
     let row: AgentRow;
     try {
-      row = await Agents.createWith(
-        {
-          id: agentId,
-          name: data.name,
-          role: data.role,
-          avatarUrl: data.avatarUrl,
-          systemPrompt: data.rawSystemPrompt ?? (data.systemPrompt || null),
-          identity: data.identity || null,
-          modelId: data.modelId || null,
-          providerId: data.provider || null,
-          credentialId: data.credentialId || null,
-          toolAccessMode: data.toolAccessMode ?? null,
-          toolAccessAllowList: data.toolAccessAllowList ?? null,
-          toolAccessDenyList: data.toolAccessDenyList ?? null,
-          toolAccessAdvertiseAllowedOnly: data.toolAccessAdvertiseAllowedOnly ?? false,
-          // mcp_servers is NOT NULL DEFAULT '[]'; never write null (the create
-          // route sends null when no servers are selected) — coerce to an empty list.
-          mcpServers: data.mcpServers ?? [],
-          // Guarded-by-default: new agents get requiresConfirmation:true for the
-          // guarded set (call-time-guarded kinds + destructive builtins) unless
-          // the caller explicitly set a per-tool value. Creation-time data only —
-          // update() never touches overrides, so existing rows are untouched.
-          toolOverrides: await withGuardedConfirmationDefaults(data.toolOverrides ?? null),
-          trustedToolCalls: data.trustedToolCalls === true,
-          maxToolCallsPerTurn: data.maxToolCallsPerTurn ?? null,
-          maxDurationSeconds: data.maxDurationSeconds ?? null,
-          fallbacks: data.fallbacks ?? null,
-          disableModelFallback: data.disableModelFallback ?? false,
-          voice: data.voice ?? null,
-          cursorFlower: data.cursorFlower ?? null,
-          cursorColor: data.cursorColor ?? null,
-          cursorSpec: (data.cursorSpec as Record<string, unknown> | null | undefined) ?? null,
-        },
-        (tx) => HomeThreadService.createForAgent({ id: agentId, name: data.name }, tx)
-      );
+      row = await createWithHomeThread({
+        id: agentId,
+        name: data.name,
+        role: data.role,
+        avatarUrl: data.avatarUrl,
+        systemPrompt: data.rawSystemPrompt ?? (data.systemPrompt || null),
+        identity: data.identity || null,
+        modelId: data.modelId || null,
+        providerId: data.provider || null,
+        credentialId: data.credentialId || null,
+        toolAccessMode: data.toolAccessMode ?? null,
+        toolAccessAllowList: data.toolAccessAllowList ?? null,
+        toolAccessDenyList: data.toolAccessDenyList ?? null,
+        toolAccessAdvertiseAllowedOnly: data.toolAccessAdvertiseAllowedOnly ?? false,
+        // mcp_servers is NOT NULL DEFAULT '[]'; never write null (the create
+        // route sends null when no servers are selected) — coerce to an empty list.
+        mcpServers: data.mcpServers ?? [],
+        // Guarded-by-default: new agents get requiresConfirmation:true for the
+        // guarded set (call-time-guarded kinds + destructive builtins) unless
+        // the caller explicitly set a per-tool value. Creation-time data only —
+        // update() never touches overrides, so existing rows are untouched.
+        toolOverrides: await withGuardedConfirmationDefaults(data.toolOverrides ?? null),
+        trustedToolCalls: data.trustedToolCalls === true,
+        maxToolCallsPerTurn: data.maxToolCallsPerTurn ?? null,
+        maxDurationSeconds: data.maxDurationSeconds ?? null,
+        fallbacks: data.fallbacks ?? null,
+        disableModelFallback: data.disableModelFallback ?? false,
+        voice: data.voice ?? null,
+        cursorFlower: data.cursorFlower ?? null,
+        cursorColor: data.cursorColor ?? null,
+        cursorSpec: (data.cursorSpec as Record<string, unknown> | null | undefined) ?? null,
+      });
     } catch (err) {
       if (isDuplicateAgentNameError(err)) throw duplicateAgentNameError(data.name);
       throw err;

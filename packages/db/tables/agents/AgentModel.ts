@@ -233,8 +233,8 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
     `.trim();
   }
 
-  override async findById(id: string): Promise<AgentRow | null> {
-    const { rows } = await this.pool.query(`${this.agentSelect} WHERE a.id = $1`, [id]);
+  override async findById(id: string, runner: DbQueryable = this.pool): Promise<AgentRow | null> {
+    const { rows } = await runner.query(`${this.agentSelect} WHERE a.id = $1`, [id]);
     return (rows[0] as AgentRow) ?? null;
   }
 
@@ -548,8 +548,7 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
     return transaction(async (tx) => {
       await this.insertRow(input, tx);
       await withAgent(tx);
-      const { rows } = await tx.query(`${this.agentSelect} WHERE a.id = $1`, [input.id]);
-      const created = rows[0] as AgentRow | undefined;
+      const created = await this.findById(input.id, tx);
       if (!created) throw new Error(`Failed to create agent: ${input.id}`);
       return created;
     });

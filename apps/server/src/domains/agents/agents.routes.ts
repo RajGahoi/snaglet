@@ -21,7 +21,7 @@ import { validateAgentCursorFields } from './agentCursorValidation';
 import { z } from 'zod';
 import { validateBody } from '@server/middleware/validation';
 import { SkillAssignmentService } from '@server/services/skills/SkillAssignmentService';
-import { HomeThreadService } from '@server/services/homeThread/HomeThreadService';
+import { Threads } from '@snaglet/db/tables/threads';
 import { localUserId } from '@server/services/localUser';
 
 /**
@@ -90,7 +90,7 @@ router.get(
 router.get(
   '/:id/home-thread',
   asyncHandler(async (req, res) => {
-    const thread = await HomeThreadService.getForAgent(req.params.id, await localUserId());
+    const thread = await Threads.findHomeSummary(req.params.id, await localUserId());
     if (!thread) {
       throw new AppError('Home thread not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     }
