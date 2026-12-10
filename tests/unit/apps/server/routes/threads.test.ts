@@ -61,9 +61,7 @@ jest.mock('@snaglet/db/tables/thread_participants', () => ({
     removeParticipant: mockRemoveThreadParticipant,
     updateModel: mockUpdateThreadParticipantModel,
     addUserParticipant: jest.fn(),
-    hasPrincipal: jest.fn(),
     markRead: jest.fn(),
-    listInboxByPrincipal: jest.fn(),
   },
 }));
 

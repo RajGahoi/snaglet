@@ -63,9 +63,7 @@ jest.mock('@snaglet/db/tables/thread_participants', () => ({
     removeById: (...args: unknown[]) => mockRemoveThreadParticipant(...args),
     updateModel: (...args: unknown[]) => mockUpdateThreadParticipantModel(...args),
     updateOverrides: (...args: unknown[]) => mockUpdateThreadParticipantOverrides(...args),
-    hasPrincipal: jest.fn(),
     markRead: jest.fn(),
-    listInboxByPrincipal: jest.fn(),
   },
 }));
 
