@@ -85,6 +85,8 @@ describe('snaglet-agent-collab: the hub points, it does not restate', () => {
     expect(table).toContain('them, in this same turn');
     expect(table).toContain("them there, if that thread's routing reaches them");
     for (const leaf of LEAVES) expect(table).toContain(`\`${leaf}\``);
+    // A home thread has no other agent and takes none: only a send to another thread works there.
+    expect(table).toContain('In your home thread only the third way applies');
   });
 
   it('says what each way is good for', () => {

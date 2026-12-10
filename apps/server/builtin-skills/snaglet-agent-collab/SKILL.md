@@ -15,6 +15,8 @@ Build a team, not a single lane: when a piece of work fits another agent's role,
 | Bring an agent in (`thread` op `add_agents`), then `@`-mention them | them, in this same turn                           | `snaglet-group-threads` |
 | `thread` op `send` to an agent's thread                             | them there, if that thread's routing reaches them | `snaglet-other-threads` |
 
+An `@`-mention reaches only an agent already in the thread: mentioning one who is not here wakes no one and does not bring them in. In your home thread only the third way applies: no other agent is there and none can be added, so to involve one, send to a thread they are in.
+
 ## What each is good for
 
 - **Advice, information, an opinion or a rebuttal:** ask an agent already here, or bring one in for the question; message their thread when the answer can wait.

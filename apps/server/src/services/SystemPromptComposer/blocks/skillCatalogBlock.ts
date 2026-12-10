@@ -15,7 +15,7 @@ import type { BlockBuilder } from '../types';
 
 /**
  * The built-ins about working with other agents: the snaglet-agent-collab hub and
- * its three leaves. A subagent helper works alone in its hidden thread and
+ * its two leaves. A subagent helper works alone in its hidden thread and
  * takes no part in other threads, so none is listed for it (fixed per agent row, so
  * still cache-stable).
  */
