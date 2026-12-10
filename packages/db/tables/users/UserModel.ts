@@ -213,6 +213,16 @@ class UserModelClass extends Model<UserRow, CreateUserInput, UpdateUserInput> {
          DO UPDATE SET updated_at = NOW()`,
         [id]
       );
+      // Every agent's home thread is shared by the local users.
+      await tx.query(
+        `INSERT INTO public.thread_participants (thread_id, member_id)
+         SELECT t.id, m.id
+           FROM public.threads t
+           JOIN public.members m ON m.user_id = $1
+          WHERE t.kind = 'home'
+         ON CONFLICT (thread_id, member_id) DO NOTHING`,
+        [id]
+      );
       return mapUserRow(row);
     });
   }

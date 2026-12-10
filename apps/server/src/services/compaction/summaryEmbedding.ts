@@ -10,8 +10,8 @@ export async function syncThreadSummaryEmbedding(summaryRow: ThreadSummaryRow): 
   if (!isAutomaticLocalIntelligenceEnabled()) return;
   const summaryText = summaryRow.summaryText?.trim() ?? '';
   if (!summaryText) return;
-  // A subagent helper's summaries compact its own context until it is removed, and a DM thread's
-  // stay with its two parties; neither is ever searched, so they get no vector.
+  // A subagent helper's summaries compact its own context until it is removed, and a home
+  // thread's stay with its agent and the user; neither is ever searched, so they get no vector.
   if (await isHiddenThread(summaryRow.threadId)) return;
   // Already embedded: re-embeds happen in the sweep.
   const existing = await Embeddings.listByNode(summaryRow.id);

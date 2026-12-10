@@ -196,7 +196,7 @@ describe('Threads Routes', () => {
     });
 
     it('answers 403 with the Clear hint when the purge refuses a home thread', async () => {
-      mockFindById.mockResolvedValue(makeThread({ id: 'thread-home', kind: 'dm' }));
+      mockFindById.mockResolvedValue(makeThread({ id: 'thread-home', kind: 'home' }));
       mockWithThreadExecutionPurge.mockRejectedValueOnce(
         new AppError(HOME_THREAD_DELETE_MESSAGE, ErrorCode.FORBIDDEN, 403, true, {
           threadIds: ['thread-home'],

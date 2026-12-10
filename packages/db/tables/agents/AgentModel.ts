@@ -526,6 +526,32 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
   }
 
   override async create(input: CreateAgentInput): Promise<AgentRow> {
+    await this.insertRow(input, this.pool);
+    const created = await this.findById(input.id);
+    if (!created) throw new Error(`Failed to create agent: ${input.id}`);
+    return created;
+  }
+
+  /**
+   * Create the agent and run `withAgent` in the same transaction, after the
+   * agent and its member exist: the agent's home thread is created there, so
+   * an agent never exists without one. A failure in either rolls both back.
+   */
+  async createWith(
+    input: CreateAgentInput,
+    withAgent: (tx: DbQueryable) => Promise<unknown>
+  ): Promise<AgentRow> {
+    return transaction(async (tx) => {
+      await this.insertRow(input, tx);
+      await withAgent(tx);
+      const { rows } = await tx.query(`${this.agentSelect} WHERE a.id = $1`, [input.id]);
+      const created = rows[0] as AgentRow | undefined;
+      if (!created) throw new Error(`Failed to create agent: ${input.id}`);
+      return created;
+    });
+  }
+
+  private async insertRow(input: CreateAgentInput, runner: DbQueryable): Promise<void> {
     // Agents are not nodes: no Nodes.ensure. The row stands alone.
     // Load the column map first so mapInput recognizes jsonb columns; otherwise
     // array-valued jsonb fields (mcp_servers, tool_access_*_list) get serialized
@@ -533,21 +559,18 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
     // is invalid jsonb. The base create() and our update() both do this.
     await this.ensureColumnMap();
     const { columns, values, placeholders } = this.mapInput(input);
-    await this.pool.query(
+    await runner.query(
       `INSERT INTO ${this.qualifiedTable} (${columns.join(', ')}) VALUES (${placeholders.join(', ')})`,
       values
     );
     // Every agent is a workspace member from birth, so member pickers (a
     // Database `member` relation, for instance) list it before it has ever
     // joined a thread. Idempotent with Members.ensureForAgent's upsert.
-    await this.pool.query(
+    await runner.query(
       `INSERT INTO public.members (kind, agent_id) VALUES ('agent', $1)
        ON CONFLICT (agent_id) WHERE agent_id IS NOT NULL DO NOTHING`,
       [input.id]
     );
-    const created = await this.findById(input.id);
-    if (!created) throw new Error(`Failed to create agent: ${input.id}`);
-    return created;
   }
 
   override async update(id: string, input: UpdateAgentInput): Promise<AgentRow | null> {
