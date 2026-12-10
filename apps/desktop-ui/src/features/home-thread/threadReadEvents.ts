@@ -6,11 +6,11 @@
 const target = new EventTarget();
 const EVENT_NAME = 'snaglet:dm-read';
 
-export function emitDmRead(threadId: string): void {
+export function emitThreadRead(threadId: string): void {
   target.dispatchEvent(new CustomEvent<string>(EVENT_NAME, { detail: threadId }));
 }
 
-export function onDmRead(handler: (threadId: string) => void): () => void {
+export function onThreadRead(handler: (threadId: string) => void): () => void {
   const listener = (event: Event) => handler((event as CustomEvent<string>).detail);
   target.addEventListener(EVENT_NAME, listener);
   return () => target.removeEventListener(EVENT_NAME, listener);

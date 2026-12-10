@@ -19,7 +19,7 @@ function messageCreatedThreadId(message: WsMessage): string | null {
  * `socket:chat:message_created` frame. The provider's channel registry is
  * holder-counted, so this shares subscriptions with an open thread pane.
  */
-export function useDmThreadActivity(
+export function useHomeThreadActivity(
   threadIds: readonly string[],
   onActivity: (threadId: string) => void
 ): void {

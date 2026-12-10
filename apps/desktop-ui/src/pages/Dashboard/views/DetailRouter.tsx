@@ -1,7 +1,7 @@
 import { type FC } from 'react';
 import { EmptyState } from '@desktop/components';
 import { AgentView } from './AgentView';
-import { DmView } from './DmView';
+import { HomeThreadView } from './HomeThreadView';
 import { ThreadPane } from './ThreadPane';
 import { ContainerView } from './ContainerView';
 import { DocView } from './DocView';
@@ -231,7 +231,7 @@ const DetailRouter: FC<DetailRouterProps> = ({ selection, onReplaceSelection, on
   // A DM conversation: not a workspace node, rendered from its thread id.
   if (selection.kind === 'dm') {
     return (
-      <DmView
+      <HomeThreadView
         key={selection.thread_id}
         threadId={selection.thread_id}
         title={selection.title ?? null}

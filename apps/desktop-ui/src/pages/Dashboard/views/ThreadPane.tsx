@@ -2,7 +2,7 @@ import { useEffect, useState, type FC } from 'react';
 import { threadsApi } from '@desktop/utils/api';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { ChatView } from './ChatView';
-import { DmView } from './DmView';
+import { HomeThreadView } from './HomeThreadView';
 import type { DetailSelection } from '../selection/types';
 import { useClaimOpenInSidebar } from '../chrome/PaneChrome/openInSidebar';
 
@@ -68,7 +68,7 @@ export const ThreadPane: FC<ThreadPaneProps> = ({ selection, onReplaceSelection,
 
   if (kind === 'dm') {
     return (
-      <DmView
+      <HomeThreadView
         key={selection.thread_id}
         threadId={selection.thread_id}
         title={title}

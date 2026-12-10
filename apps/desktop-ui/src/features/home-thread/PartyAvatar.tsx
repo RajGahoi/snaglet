@@ -1,10 +1,10 @@
 import { type CSSProperties, type FC } from 'react';
 import { defaultCursorSpec, type CursorSpec } from '@snaglet/shared/cursor';
 import { FlowerAvatar } from '@desktop/components/agentCursor/FlowerAvatar';
-import styles from './DmAvatar.module.scss';
+import styles from './PartyAvatar.module.scss';
 
 /** One side of a DM conversation, as far as its avatar needs to know. */
-export type DmAvatarParty =
+export type PartyAvatarParty =
   | {
       kind: 'agent';
       agentId: string;
@@ -13,8 +13,8 @@ export type DmAvatarParty =
     }
   | { kind: 'user'; name: string };
 
-interface DmAvatarProps {
-  party: DmAvatarParty;
+interface PartyAvatarProps {
+  party: PartyAvatarParty;
   /** Edge length in px. */
   size?: number;
 }
@@ -24,15 +24,15 @@ interface DmAvatarProps {
  * generated flower (as in the Agents roster). The user has none (see
  * PartyName). Decorative: the name always sits next to it.
  */
-export const DmAvatar: FC<DmAvatarProps> = ({ party, size = 28 }) => {
-  const style = { '--dm-avatar-size': `${size}px` } as CSSProperties;
+export const PartyAvatar: FC<PartyAvatarProps> = ({ party, size = 28 }) => {
+  const style = { '--party-avatar-size': `${size}px` } as CSSProperties;
   // The person gets no avatar: the name carries a muted "(you)" instead.
   if (party.kind === 'user') return null;
   return (
     <span
       className={`${styles.avatar} ${party.avatarUrl ? styles.picture : ''}`}
       style={style}
-      data-testid="dm-avatar"
+      data-testid="party-avatar"
       data-kind="agent"
       aria-hidden
     >

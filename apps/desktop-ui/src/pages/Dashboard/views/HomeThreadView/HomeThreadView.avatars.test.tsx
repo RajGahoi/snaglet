@@ -1,5 +1,5 @@
 /**
- * DmView — a home thread's agent settings: the agent's avatar sits above the
+ * HomeThreadView — a home thread's agent settings: the agent's avatar sits above the
  * composer, as in a workspace thread, and opens the agent's settings for this
  * thread. A DM is between exactly its two parties, so there is no add chip
  * and no "Remove from thread". An agent-to-agent DM shows no avatar row.
@@ -85,7 +85,7 @@ vi.mock('@desktop/features/skills', async (importOriginal) => ({
   ThreadSkillsSection: () => null,
 }));
 
-import { DmView } from './DmView';
+import { HomeThreadView } from './HomeThreadView';
 
 const THREAD = 'thread-dm-1111111111111-aaaaaaaaa';
 const AGENT_A = 'test-agent-a';
@@ -186,9 +186,9 @@ beforeEach(() => {
   api.getContextUsage.mockResolvedValue({ percent: 35 });
 });
 
-describe('DmView — the agent avatar above the composer', () => {
+describe('HomeThreadView — the agent avatar above the composer', () => {
   it('a home thread shows its agent’s avatar with the context ring and no add chip', async () => {
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     const row = await screen.findByRole('group', { name: 'Agents in this thread' });
     expect(
@@ -199,7 +199,7 @@ describe('DmView — the agent avatar above the composer', () => {
 
   it('the avatar opens the agent’s settings, edited through the chat settings API, with no remove', async () => {
     const user = userEvent.setup();
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
     await user.click(await screen.findByRole('button', { name: /^Test Agent A,/ }));
 
     const popover = await screen.findByRole('dialog', { name: 'Test Agent A in this thread' });
@@ -223,7 +223,7 @@ describe('DmView — the agent avatar above the composer', () => {
       participant('agent', AGENT_B),
     ]);
     stream.current = chatStream({ participantAgentIds: [AGENT_A, AGENT_B], participantCount: 2 });
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     await screen.findByText(/read only/i);
     expect(screen.queryByRole('group', { name: 'Agents in this thread' })).toBeNull();

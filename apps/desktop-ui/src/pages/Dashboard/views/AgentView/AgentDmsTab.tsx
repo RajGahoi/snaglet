@@ -1,6 +1,6 @@
 /**
  * The agent page's Direct messages tab: the agent's DM conversations on the
- * left, the selected one in DmView on the right. The user's home thread with
+ * left, the selected one in HomeThreadView on the right. The user's home thread with
  * the agent is always first and selected by default (the pane offers to start
  * it, POST /threads/dm, when it does not exist); agent-to-agent threads follow,
  * read-only.
@@ -21,19 +21,19 @@ import {
 } from 'react';
 import { Button } from '@desktop/components';
 import {
-  DmAvatar,
+  PartyAvatar,
   PartyName,
-  onDmRead,
-  useDmThreadActivity,
-  type DmAvatarParty,
-} from '@desktop/features/dms';
+  onThreadRead,
+  useHomeThreadActivity,
+  type PartyAvatarParty,
+} from '@desktop/features/home-thread';
 import { agentsApi, threadsApi, type DmThreadSummary } from '@desktop/utils/api';
 import { useUnreadCount } from '@desktop/utils/notificationState';
 import { onLibraryEvent } from '@desktop/utils/workspaceEvents';
 import { formatRelativeTime, getErrorMessage } from '@snaglet/shared/utils';
 import type { SnagletAgent } from '@snaglet/shared/types';
 import { useSidebarWidth } from '../../hooks/useSidebarWidth';
-import { DmView } from '../DmView';
+import { HomeThreadView } from '../HomeThreadView';
 import styles from './AgentDmsTab.module.scss';
 
 /** Selection key of the user's home thread with this agent. */
@@ -146,7 +146,7 @@ export const AgentDmsTab: FC<AgentDmsTabProps> = ({ agent }) => {
   const listedRef = useRef(new Set<string>());
   listedRef.current = new Set(listedIds);
 
-  useDmThreadActivity(listedIds, refreshLists);
+  useHomeThreadActivity(listedIds, refreshLists);
 
   // A new notification may be this agent's first DM to the user.
   const notificationCount = useUnreadCount();
@@ -159,7 +159,7 @@ export const AgentDmsTab: FC<AgentDmsTabProps> = ({ agent }) => {
   // The user read a listed conversation in the pane: its badge clears.
   useEffect(
     () =>
-      onDmRead((threadId) => {
+      onThreadRead((threadId) => {
         if (listedRef.current.has(threadId)) refreshLists();
       }),
     [refreshLists]
@@ -205,7 +205,7 @@ export const AgentDmsTab: FC<AgentDmsTabProps> = ({ agent }) => {
     }
   }, [agentId, agent.name, refreshLists]);
 
-  const partyOf = (thread: DmThreadSummary): DmAvatarParty => {
+  const partyOf = (thread: DmThreadSummary): PartyAvatarParty => {
     if (thread.withKind === 'user') return { kind: 'user', name: thread.withName };
     const id = thread.withAgentId ?? thread.id;
     const other = others.get(id);
@@ -265,7 +265,7 @@ export const AgentDmsTab: FC<AgentDmsTabProps> = ({ agent }) => {
                 data-testid={`dm-row-${thread.id}`}
                 onClick={() => setSelected(thread.id)}
               >
-                <DmAvatar party={partyOf(thread)} />
+                <PartyAvatar party={partyOf(thread)} />
                 <span className={styles.identity}>
                   <span className={styles.name}>
                     <PartyName name={thread.withName} />
@@ -297,7 +297,7 @@ export const AgentDmsTab: FC<AgentDmsTabProps> = ({ agent }) => {
         </div>
         <div className={styles.pane}>
           {shownThreadId ? (
-            <DmView
+            <HomeThreadView
               key={shownThreadId}
               threadId={shownThreadId}
               title={

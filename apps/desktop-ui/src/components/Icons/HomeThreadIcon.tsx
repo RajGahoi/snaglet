@@ -5,7 +5,7 @@ import { type FC } from 'react';
  * overlapping speech bubbles, one per side. Outline in `currentColor`; 20px
  * by default, smaller in pane chrome.
  */
-export const DmsViewIcon: FC<{ size?: number }> = ({ size = 20 }) => (
+export const HomeThreadIcon: FC<{ size?: number }> = ({ size = 20 }) => (
   <svg
     viewBox="0 0 24 24"
     width={size}

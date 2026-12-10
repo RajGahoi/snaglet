@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FC } from 'react';
-import { DmAvatar } from '@desktop/features/dms';
+import { PartyAvatar } from '@desktop/features/home-thread';
 import type { ThreadParticipant } from '@desktop/utils/api';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import type { AgentStatus } from '../hooks/types';
@@ -92,7 +92,7 @@ const AgentAvatarButton: FC<AgentAvatarButtonProps> = ({
         onClick={() => onToggle(agentId)}
       >
         <span className={styles.avatarFace}>
-          <DmAvatar
+          <PartyAvatar
             size={34}
             party={{
               kind: 'agent',

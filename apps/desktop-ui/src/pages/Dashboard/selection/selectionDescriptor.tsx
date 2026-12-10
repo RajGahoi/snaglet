@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 import {
   BoxIcon,
   ChatBubbleIcon,
-  DmsViewIcon,
+  HomeThreadIcon,
   DocIcon,
   HookIcon,
   ImageIcon,
@@ -270,7 +270,7 @@ function selectionDescriptor(
       kind: 'dm',
       id: selection.thread_id,
       title: selection.title || 'Direct messages',
-      icon: <DmsViewIcon size={14} />,
+      icon: <HomeThreadIcon size={14} />,
     };
   }
   if (selection.kind === 'file') {

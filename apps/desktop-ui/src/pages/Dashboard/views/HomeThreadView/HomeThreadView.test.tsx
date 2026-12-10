@@ -1,5 +1,5 @@
 /**
- * DmView — one DM conversation in the detail pane: chat bubbles with each
+ * HomeThreadView — one DM conversation in the detail pane: chat bubbles with each
  * author's avatar and name, a composer only when the user is a party (a user
  * to agent thread sends through the normal chat path), read marking on open
  * and on arrival, Clear (and Delete for an agent-to-agent DM only), and Fork
@@ -72,12 +72,12 @@ vi.mock('../ChatView/Composer/Composer', () => ({
   ),
 }));
 
-// The avatar row above the composer has its own suite (DmView.avatars.test.tsx).
+// The avatar row above the composer has its own suite (HomeThreadView.avatars.test.tsx).
 vi.mock('../ChatView/ThreadAvatars/ThreadAvatars', () => ({ ThreadAvatars: () => null }));
 
 import { emitLibraryEvent } from '@desktop/utils/workspaceEvents';
-import { onDmRead } from '@desktop/features/dms';
-import { DmView } from './DmView';
+import { onThreadRead } from '@desktop/features/home-thread';
+import { HomeThreadView } from './HomeThreadView';
 
 const THREAD = 'thread-dm-1111111111111-aaaaaaaaa';
 const AGENT_A = 'test-agent-a';
@@ -165,15 +165,15 @@ beforeEach(() => {
 });
 
 it('the header offers Clear (opens the clear dialog), not Trim older messages', async () => {
-  render(<DmView threadId={THREAD} />);
+  render(<HomeThreadView threadId={THREAD} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));
   expect(await screen.findByRole('button', { name: 'Clear thread' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Trim older messages' })).toBeNull();
 });
 
-describe('DmView', () => {
+describe('HomeThreadView', () => {
   it('user to agent thread has a composer', async () => {
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     const composer = await screen.findByTestId('dm-composer');
     // The normal chat send: the agent wakes in the pair thread.
@@ -183,7 +183,7 @@ describe('DmView', () => {
   });
 
   it('heads the user’s DM as the agent’s home thread', async () => {
-    render(<DmView threadId={THREAD} title="Test Agent A ↔ Test User" />);
+    render(<HomeThreadView threadId={THREAD} title="Test Agent A ↔ Test User" />);
 
     expect(
       await screen.findByRole('heading', { name: 'Test Agent A · Home thread' })
@@ -196,7 +196,7 @@ describe('DmView', () => {
       participant('agent', AGENT_B),
     ]);
     stream.current = chatStream({ participantAgentIds: [AGENT_A, AGENT_B], participantCount: 2 });
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     const heading = await screen.findByRole('heading', { name: 'Test Agent A ↔ Test Agent B' });
     expect(heading).not.toHaveTextContent('Home thread');
@@ -208,7 +208,7 @@ describe('DmView', () => {
       participant('agent', AGENT_B),
     ]);
     stream.current = chatStream({ participantAgentIds: [AGENT_A, AGENT_B], participantCount: 2 });
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     await screen.findByText(/read only/i);
     expect(screen.queryByTestId('dm-composer')).toBeNull();
@@ -224,7 +224,7 @@ describe('DmView', () => {
     stream.current = chatStream({
       messages: [message({ id: 'message-1', content: 'an earlier reply' })],
     });
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     await screen.findByText('DMs are off for Test Agent A.');
     expect(screen.queryByTestId('dm-composer')).toBeNull();
@@ -233,7 +233,7 @@ describe('DmView', () => {
 
   it('marks read only once the history has loaded, once per stored message', async () => {
     stream.current = chatStream({ loading: true });
-    const view = render(<DmView threadId={THREAD} />);
+    const view = render(<HomeThreadView threadId={THREAD} />);
     await waitFor(() => expect(api.listParticipants).toHaveBeenCalled());
     await act(async () => {
       await Promise.resolve();
@@ -241,14 +241,14 @@ describe('DmView', () => {
     expect(api.markDmRead).not.toHaveBeenCalled();
 
     stream.current = chatStream({ messages: [message({ id: 'message-1' })] });
-    view.rerender(<DmView threadId={THREAD} />);
+    view.rerender(<HomeThreadView threadId={THREAD} />);
     await waitFor(() => expect(api.markDmRead).toHaveBeenCalledTimes(1));
 
     // A re-render, or a history reload, with nothing new stored: no new call.
     stream.current = chatStream({ messages: [message({ id: 'message-1' })], loading: true });
-    view.rerender(<DmView threadId={THREAD} />);
+    view.rerender(<HomeThreadView threadId={THREAD} />);
     stream.current = chatStream({ messages: [message({ id: 'message-1' })] });
-    view.rerender(<DmView threadId={THREAD} />);
+    view.rerender(<HomeThreadView threadId={THREAD} />);
     await act(async () => {
       await Promise.resolve();
     });
@@ -257,7 +257,7 @@ describe('DmView', () => {
     stream.current = chatStream({
       messages: [message({ id: 'message-1' }), message({ id: 'message-2' })],
     });
-    view.rerender(<DmView threadId={THREAD} />);
+    view.rerender(<HomeThreadView threadId={THREAD} />);
     await waitFor(() => expect(api.markDmRead).toHaveBeenCalledTimes(2));
   });
 
@@ -268,24 +268,24 @@ describe('DmView', () => {
         message({ id: 'message-2', role: 'user', agentId: null, content: 'hello back' }),
       ],
     });
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     const agentRow = (await screen.findByText('hello from the agent')).closest<HTMLElement>(
       '[data-message-id]'
     );
     const userRow = screen.getByText('hello back').closest<HTMLElement>('[data-message-id]');
     await waitFor(() => expect(within(agentRow!).getByText(/test agent a/i)).toBeInTheDocument());
-    expect(within(agentRow!).getByTestId('dm-avatar')).toHaveAttribute('data-kind', 'agent');
+    expect(within(agentRow!).getByTestId('party-avatar')).toHaveAttribute('data-kind', 'agent');
     await waitFor(() => expect(within(userRow!).getByText(/test user/i)).toBeInTheDocument());
     expect(userRow).toHaveTextContent('Test User (you)');
     expect(agentRow).not.toHaveTextContent('(you)');
-    expect(within(userRow!).queryByTestId('dm-avatar')).toBeNull();
+    expect(within(userRow!).queryByTestId('party-avatar')).toBeNull();
   });
 
   it('opening a thread marks it read', async () => {
     const read: string[] = [];
-    const stop = onDmRead((threadId) => read.push(threadId));
-    const view = render(<DmView threadId={THREAD} />);
+    const stop = onThreadRead((threadId) => read.push(threadId));
+    const view = render(<HomeThreadView threadId={THREAD} />);
     await waitFor(() => expect(api.markDmRead).toHaveBeenCalledWith(THREAD));
     // The DMs list hears about it, so its badges clear.
     await waitFor(() => expect(read).toContain(THREAD));
@@ -294,12 +294,12 @@ describe('DmView', () => {
 
     // A DM arriving while the pane is open keeps the thread read.
     stream.current = chatStream({ messages: [message({ id: 'message-9' })] });
-    view.rerender(<DmView threadId={THREAD} />);
+    view.rerender(<HomeThreadView threadId={THREAD} />);
     await waitFor(() => expect(api.markDmRead.mock.calls.length).toBeGreaterThan(calls));
   });
 
   it('a home thread offers Clear but no Delete', async () => {
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     expect(await screen.findByRole('button', { name: 'Clear' })).toBeInTheDocument();
     await screen.findByRole('heading', { name: 'Test Agent A · Home thread' });
@@ -309,7 +309,7 @@ describe('DmView', () => {
 
   it('shows no Delete until it knows whose conversation it is', async () => {
     api.listParticipants.mockReturnValue(new Promise(() => {}));
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     expect(await screen.findByRole('button', { name: 'Clear' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete conversation' })).toBeNull();
@@ -322,7 +322,7 @@ describe('DmView', () => {
     ]);
     stream.current = chatStream({ participantAgentIds: [AGENT_A, AGENT_B], participantCount: 2 });
     const onClosePane = vi.fn();
-    render(<DmView threadId={THREAD} onClosePane={onClosePane} />);
+    render(<HomeThreadView threadId={THREAD} onClosePane={onClosePane} />);
 
     expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Delete conversation' }));
@@ -336,7 +336,7 @@ describe('DmView', () => {
 
   it('closes when the conversation is deleted elsewhere', async () => {
     const onClosePane = vi.fn();
-    render(<DmView threadId={THREAD} onClosePane={onClosePane} />);
+    render(<HomeThreadView threadId={THREAD} onClosePane={onClosePane} />);
     await screen.findByTestId('dm-composer');
 
     act(() => emitLibraryEvent({ type: 'deleted', kind: 'thread', id: 'thread-other' }));
@@ -346,10 +346,10 @@ describe('DmView', () => {
   });
 });
 
-describe('DmView — fork to workspace', () => {
+describe('HomeThreadView — fork to workspace', () => {
   it('disables the Fork button when the thread has no messages', async () => {
     stream.current = chatStream({ messages: [] });
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
     const forkBtn = await screen.findByRole('button', { name: 'Fork thread to workspace' });
     expect(forkBtn).toBeDisabled();
   });
@@ -359,7 +359,7 @@ describe('DmView — fork to workspace', () => {
       messages: [message({ id: 'message-1', content: 'a stored reply' })],
       working: true,
     });
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
     const forkBtn = await screen.findByRole('button', { name: 'Fork thread to workspace' });
     expect(forkBtn).toBeDisabled();
     expect(forkBtn).toHaveAttribute('title', expect.stringMatching(/replying/i));
@@ -370,7 +370,7 @@ describe('DmView — fork to workspace', () => {
     stream.current = chatStream({
       messages: [message({ id: 'message-1', content: 'a stored reply' })],
     });
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     const forkBtn = await screen.findByRole('button', { name: 'Fork thread to workspace' });
     expect(forkBtn).toBeEnabled();

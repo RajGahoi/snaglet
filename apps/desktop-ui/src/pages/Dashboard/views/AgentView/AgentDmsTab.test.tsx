@@ -35,8 +35,8 @@ vi.mock('@desktop/utils/api', async (importOriginal) => {
 });
 
 // The reading pane has its own suite: a stub that can report its deletion.
-vi.mock('../DmView', () => ({
-  DmView: ({ threadId, onClosePane }: { threadId: string; onClosePane?: () => void }) => (
+vi.mock('../HomeThreadView', () => ({
+  HomeThreadView: ({ threadId, onClosePane }: { threadId: string; onClosePane?: () => void }) => (
     <div data-testid="dm-pane" data-thread={threadId}>
       <button type="button" onClick={onClosePane}>
         pane-closed
@@ -47,7 +47,7 @@ vi.mock('../DmView', () => ({
 
 import { WebSocketContext, type WsContextValue } from '@desktop/ws/WebSocketContext';
 import { emitLibraryEvent } from '@desktop/utils/workspaceEvents';
-import { emitDmRead } from '@desktop/features/dms';
+import { emitThreadRead } from '@desktop/features/home-thread';
 import { AgentDmsTab } from './AgentDmsTab';
 
 const AGENT_ID = 'test-agent-a';
@@ -179,14 +179,14 @@ describe('AgentDmsTab', () => {
     const userRow = await screen.findByTestId('dm-row-user');
     expect(userRow).toHaveTextContent('Home thread');
     expect(userRow).not.toHaveTextContent('(you)');
-    // The user draws no avatar of their own (DmAvatar renders none for them).
-    expect(within(userRow).queryByTestId('dm-avatar')).toBeNull();
+    // The user draws no avatar of their own (PartyAvatar renders none for them).
+    expect(within(userRow).queryByTestId('party-avatar')).toBeNull();
     await waitFor(() => expect(within(userRow).getByLabelText('2 unread')).toBeInTheDocument());
 
     const other = screen.getByTestId('dm-row-thread-dm-ab');
     expect(other).toHaveTextContent('Test Agent B');
     expect(other).not.toHaveTextContent('(you)');
-    expect(within(other).getByTestId('dm-avatar')).toHaveAttribute('data-kind', 'agent');
+    expect(within(other).getByTestId('party-avatar')).toHaveAttribute('data-kind', 'agent');
     // The user is not in it: the agent's own unread is not the user's.
     expect(within(other).queryByLabelText(/unread/)).toBeNull();
 
@@ -264,7 +264,7 @@ describe('AgentDmsTab', () => {
     api.listDms.mockClear();
 
     for (let i = 0; i < 5; i += 1) messageArrives(i % 2 === 0 ? 'thread-dm-1' : 'thread-dm-ab');
-    act(() => emitDmRead('thread-dm-1'));
+    act(() => emitThreadRead('thread-dm-1'));
     await settle();
 
     expect(api.listDms).toHaveBeenCalledTimes(2);

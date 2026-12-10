@@ -10,7 +10,7 @@ import {
 } from 'react';
 import type { SnagletAgent } from '@snaglet/shared/types';
 import { Button, EmptyState } from '@desktop/components';
-import { DmAvatar, PartyName, emitDmRead } from '@desktop/features/dms';
+import { PartyAvatar, PartyName, emitThreadRead } from '@desktop/features/home-thread';
 import {
   agentsApi,
   threadsApi,
@@ -35,9 +35,9 @@ import { useDashboardNavigation } from '@desktop/pages/Dashboard/selection/Dashb
 import { ThreadAvatars } from '../ChatView/ThreadAvatars/ThreadAvatars';
 import { useChatStream } from '../ChatView/hooks/useChatStream';
 import type { RunActivity } from '../ChatView/hooks/types';
-import styles from './DmView.module.scss';
+import styles from './HomeThreadView.module.scss';
 
-interface DmViewProps {
+interface HomeThreadViewProps {
   threadId: string;
   /** Pane title cache (the server's "A ↔ B"), shown until the parties load. */
   title?: string | null;
@@ -58,7 +58,7 @@ function agentAuthor(agentId: string, agent: SnagletAgent | null): MessageAuthor
   return {
     name: agent?.name ?? 'agent',
     avatar: (
-      <DmAvatar
+      <PartyAvatar
         party={{
           kind: 'agent',
           agentId,
@@ -85,7 +85,11 @@ function agentAuthor(agentId: string, agent: SnagletAgent | null): MessageAuthor
  * whole. Fork first copies a home thread into a workspace thread. The pane
  * closes when the thread is deleted anywhere.
  */
-export const DmView: FC<DmViewProps> = ({ threadId, title = null, onClosePane }) => {
+export const HomeThreadView: FC<HomeThreadViewProps> = ({
+  threadId,
+  title = null,
+  onClosePane,
+}) => {
   const {
     messages,
     activities,
@@ -144,7 +148,8 @@ export const DmView: FC<DmViewProps> = ({ threadId, title = null, onClosePane })
         (rows) => {
           if (!canceled) setAgents(new Map(rows.map((agent) => [agent.id, agent])));
         },
-        (err: unknown) => console.error('DmView: failed to load agents', getErrorMessage(err))
+        (err: unknown) =>
+          console.error('HomeThreadView: failed to load agents', getErrorMessage(err))
       )
       .finally(() => {
         if (!canceled) setAgentsSettled(true);
@@ -153,7 +158,8 @@ export const DmView: FC<DmViewProps> = ({ threadId, title = null, onClosePane })
       (profile) => {
         if (!canceled && profile.name.trim()) setUserName(profile.name.trim());
       },
-      (err: unknown) => console.error('DmView: failed to load the user', getErrorMessage(err))
+      (err: unknown) =>
+        console.error('HomeThreadView: failed to load the user', getErrorMessage(err))
     );
     return () => {
       canceled = true;
@@ -217,9 +223,9 @@ export const DmView: FC<DmViewProps> = ({ threadId, title = null, onClosePane })
     markedThrough.current = newestId;
     threadsApi
       .markDmRead(threadId)
-      .then(() => emitDmRead(threadId))
+      .then(() => emitThreadRead(threadId))
       .catch((err: unknown) => {
-        console.error('DmView: failed to mark the DM read', getErrorMessage(err));
+        console.error('HomeThreadView: failed to mark the DM read', getErrorMessage(err));
       });
   }, [threadId, newestId, loading, userIsParty]);
 
@@ -254,7 +260,7 @@ export const DmView: FC<DmViewProps> = ({ threadId, title = null, onClosePane })
     }
   };
 
-  // Prefer the app's own pane navigation when DmView is mounted inside the
+  // Prefer the app's own pane navigation when HomeThreadView is mounted inside the
   // Dashboard; fall back to the global open-thread bus otherwise (e.g. an
   // isolated test render with no provider).
   const nav = useDashboardNavigation();
@@ -323,7 +329,7 @@ export const DmView: FC<DmViewProps> = ({ threadId, title = null, onClosePane })
           {agentIds.map((id) => {
             const agent = agents.get(id);
             return (
-              <DmAvatar
+              <PartyAvatar
                 key={id}
                 size={24}
                 party={{

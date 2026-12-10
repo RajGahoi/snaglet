@@ -93,10 +93,10 @@ vi.mock('./AgentView', async () => {
   };
 });
 vi.mock('./ChatView', () => ({ ChatView: stubs.nothing }));
-vi.mock('./DmView', async () => {
+vi.mock('./HomeThreadView', async () => {
   const { createElement } = await import('react');
   return {
-    DmView: ({ threadId }: { threadId: string }) =>
+    HomeThreadView: ({ threadId }: { threadId: string }) =>
       createElement('div', { 'data-testid': 'dm-view' }, `dm ${threadId}`),
   };
 });
