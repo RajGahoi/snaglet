@@ -9,6 +9,7 @@
 import { Model } from '@snaglet/db/Model';
 import { transaction } from '@snaglet/db/db';
 import { Members } from '@snaglet/db/tables/members';
+import type { NodeRunner } from '@snaglet/db/tables/nodes';
 import { DEFAULT_USER_NAME } from '@snaglet/shared/constants';
 
 export interface UserRow {
@@ -163,6 +164,14 @@ class UserModelClass extends Model<UserRow, CreateUserInput, UpdateUserInput> {
        UPDATE users SET active = true, updated_at = NOW() WHERE id = $1 RETURNING *`,
       [id]
     );
+  }
+
+  /** Every local user's id, sorted. */
+  async listIds(runner?: NodeRunner): Promise<string[]> {
+    const { rows } = await (runner ?? this.pool).query<{ id: string }>(
+      `SELECT id FROM public.users ORDER BY id`
+    );
+    return rows.map((row) => row.id);
   }
 
   async createLocalUser(params: CreateLocalUserParams): Promise<UserRow> {

@@ -525,6 +525,10 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
     });
   }
 
+  /**
+   * Create an agent with no home thread: for subagent helpers, which never
+   * have one. A top-level agent goes through {@link createWith}.
+   */
   override async create(input: CreateAgentInput): Promise<AgentRow> {
     await this.insertRow(input, this.pool);
     const created = await this.findById(input.id);

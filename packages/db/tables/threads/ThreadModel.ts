@@ -14,7 +14,7 @@ import { PlacementEvents } from '../placementEvents';
 import { Projects } from '../projects';
 import { visibleThreadRowSql } from './visibility';
 import { AppError } from '@snaglet/shared/utils';
-import { ErrorCode } from '@snaglet/shared/types';
+import { ErrorCode, type HomeThreadSummary } from '@snaglet/shared/types';
 import { NODE_KIND } from '@snaglet/shared/constants';
 
 /**
@@ -368,6 +368,37 @@ class ThreadModel extends Model<ThreadRow, CreateThreadInput, UpdateThreadInput>
       [agentId]
     );
     return (rows[0] as ThreadRow) ?? null;
+  }
+
+  /**
+   * An agent's home thread as `userId` sees it, with that user's unread count:
+   * messages from anyone else newer than the user's read cursor. Null when the
+   * agent has no home thread.
+   */
+  async findHomeSummary(agentId: string, userId: string): Promise<HomeThreadSummary | null> {
+    const { rows } = await this.pool.query<HomeThreadSummary>(
+      `SELECT t.id,
+              COALESCE(t.title, '') AS title,
+              t.home_agent_id AS "agentId",
+              t.last_message_at AS "lastMessageAt",
+              (SELECT count(*)::int
+                 FROM public.messages m
+                WHERE m.thread_id = t.id
+                  AND m.message_type IN ('message', 'question')
+                  AND (m.agent_id IS NOT NULL OR m.user_id IS NOT NULL)
+                  AND m.user_id IS DISTINCT FROM $2
+                  AND m.created_at > COALESCE(
+                        (SELECT tp.last_read_at
+                           FROM public.thread_participants tp
+                           JOIN public.members me ON me.id = tp.member_id
+                          WHERE tp.thread_id = t.id AND me.user_id = $2),
+                        '-infinity'::timestamptz)
+              ) AS unread
+         FROM ${this.qualifiedTable} t
+        WHERE t.home_agent_id = $1`,
+      [agentId, userId]
+    );
+    return rows[0] ?? null;
   }
 
   /** The home threads among `ids` (`kind = 'home'`), sorted. */

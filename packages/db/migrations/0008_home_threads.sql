@@ -169,11 +169,14 @@ ON CONFLICT (user_id) WHERE user_id IS NOT NULL DO NOTHING;
 
 INSERT INTO public.thread_participants (thread_id, member_id)
 SELECT h.thread_id, m.id
-  FROM m0008_new_homes h JOIN public.members m ON m.agent_id = h.agent_id
-UNION ALL
-SELECT h.thread_id, m.id
-  FROM m0008_new_homes h CROSS JOIN public.members m
- WHERE m.kind = 'user';
+  FROM m0008_new_homes h JOIN public.members m ON m.agent_id = h.agent_id;
+
+-- Every home thread, the converted ones included, is shared by every local user.
+INSERT INTO public.thread_participants (thread_id, member_id)
+SELECT t.id, m.id
+  FROM public.threads t CROSS JOIN public.members m
+ WHERE t.kind = 'home' AND m.kind = 'user'
+ON CONFLICT (thread_id, member_id) DO NOTHING;
 
 -- 4. The new shape.
 

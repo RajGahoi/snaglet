@@ -182,6 +182,51 @@ describe('upgrade to one home thread per agent', () => {
     ]);
   });
 
+  it('with two local users, keeps the newest thread per agent and shares every home thread', async () => {
+    // A second person with an older thread to Ada, and no thread with Bo or Cy.
+    await db.exec(`
+      INSERT INTO public.users(id, email, name, auth_provider, auth_provider_id, active)
+        VALUES ('user-2', 'u2@example.com', 'Second', 'local', 'local-2', false);
+      INSERT INTO public.members(id, kind, user_id) VALUES ('m-user-2', 'user', 'user-2');
+      INSERT INTO public.nodes(id, type) VALUES ('thread-older', 'thread'), ('msg-older', 'message');
+      INSERT INTO public.threads(id, title, kind, dm_pair_key, created_at, last_message_at) VALUES
+        ('thread-older', 'Second ↔ Ada', 'dm', 'm-ada:m-user-2',
+         now() - interval '2 days', now() - interval '2 days');
+      UPDATE public.threads SET last_message_at = now() WHERE id = 'thread-home';
+      INSERT INTO public.thread_participants(thread_id, member_id) VALUES
+        ('thread-older', 'm-user-2'), ('thread-older', 'm-ada');
+      INSERT INTO public.messages(id, thread_id, role, content)
+        VALUES ('msg-older', 'thread-older', 'user', 'older hello');
+    `);
+
+    await applyPendingMigrations(db);
+
+    // The newest thread with Ada is its home thread; the older one stays, as a chat thread.
+    expect(
+      await rows(`SELECT id, kind, home_agent_id FROM public.threads
+                   WHERE id IN ('thread-home', 'thread-older') ORDER BY id`)
+    ).toEqual([
+      { id: 'thread-home', kind: 'home', home_agent_id: 'ada' },
+      { id: 'thread-older', kind: 'chat', home_agent_id: null },
+    ]);
+    expect(await rows(`SELECT id FROM public.messages WHERE thread_id = 'thread-older'`)).toEqual([
+      { id: 'msg-older' },
+    ]);
+    // Both users are in every home thread, the converted one included.
+    expect(
+      await rows(`SELECT t.home_agent_id AS agent, count(*)::int AS users
+                    FROM public.threads t
+                    JOIN public.thread_participants tp ON tp.thread_id = t.id
+                    JOIN public.members m ON m.id = tp.member_id AND m.kind = 'user'
+                   WHERE t.kind = 'home'
+                   GROUP BY t.home_agent_id ORDER BY t.home_agent_id`)
+    ).toEqual([
+      { agent: 'ada', users: 2 },
+      { agent: 'bo', users: 2 },
+      { agent: 'cy', users: 2 },
+    ]);
+  });
+
   it('gives every other agent one home thread, shared with the user', async () => {
     await applyPendingMigrations(db);
 

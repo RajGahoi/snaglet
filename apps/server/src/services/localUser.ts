@@ -8,6 +8,6 @@ import { getCurrentActor } from '@server/realtime/actorContext';
 export async function localUserId(): Promise<string> {
   const actor = getCurrentActor();
   if (actor?.actorKind === 'user') return actor.actorId;
-  const active = await Users.getActiveUser().catch(() => null);
+  const active = await Users.getActiveUser();
   return active?.id ?? (await Users.getOrCreateLocalUser()).id;
 }
