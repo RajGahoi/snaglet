@@ -1,7 +1,7 @@
 import { type FC } from 'react';
 import { EmptyState } from '@desktop/components';
 import { AgentView } from './AgentView';
-import { HomeThreadView } from './HomeThreadView';
+
 import { ThreadPane } from './ThreadPane';
 import { ContainerView } from './ContainerView';
 import { DocView } from './DocView';
@@ -223,18 +223,6 @@ const DetailRouter: FC<DetailRouterProps> = ({ selection, onReplaceSelection, on
         key={selection.thread_id}
         selection={selection}
         onReplaceSelection={onReplaceSelection}
-        onClosePane={onClosePane}
-      />
-    );
-  }
-
-  // A home thread: not a workspace node, rendered from its thread id.
-  if (selection.kind === 'home-thread') {
-    return (
-      <HomeThreadView
-        key={selection.thread_id}
-        threadId={selection.thread_id}
-        title={selection.title ?? null}
         onClosePane={onClosePane}
       />
     );

@@ -93,13 +93,6 @@ vi.mock('./AgentView', async () => {
   };
 });
 vi.mock('./ChatView', () => ({ ChatView: stubs.nothing }));
-vi.mock('./HomeThreadView', async () => {
-  const { createElement } = await import('react');
-  return {
-    HomeThreadView: ({ threadId }: { threadId: string }) =>
-      createElement('div', { 'data-testid': 'home-thread-view' }, `home ${threadId}`),
-  };
-});
 vi.mock('./FileView', () => ({ FileView: stubs.nothing }));
 vi.mock('./ProfileView', () => ({ ProfileView: stubs.nothing }));
 vi.mock('./StorageView', () => ({ StorageView: stubs.nothing }));
@@ -490,13 +483,5 @@ describe('DetailRouter panes under an archived folder', () => {
     expect(screen.getAllByText("This item isn't available")).toHaveLength(2);
     expect(screen.getAllByText(/It was archived/)).toHaveLength(2);
     expect(screen.getByText('doc doc-3 (mounted for doc-3)')).toBeInTheDocument();
-  });
-});
-
-describe('DetailRouter home thread', () => {
-  it('routes a home thread selection to the home thread view', () => {
-    const threadId = 'thread-home-1111111111111-aaaaaaaaa';
-    render(<DetailRouter selection={{ kind: 'home-thread', thread_id: threadId }} />);
-    expect(screen.getByTestId('home-thread-view')).toHaveTextContent(`home ${threadId}`);
   });
 });

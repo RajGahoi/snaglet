@@ -75,14 +75,6 @@ export type DetailSelection =
        */
       helperParentThreadId?: string;
     }
-  /**
-   * An agent's home thread (a `kind = 'home'` thread). Home threads are not
-   * workspace-tree nodes: the shared thread filter keeps them out of the tree
-   * and the thread lists, so they never hydrate from the tree; the agent
-   * page's Home tab and the pane read them by id. `title` names the pane at
-   * once.
-   */
-  | { kind: 'home-thread'; thread_id: string; title?: string }
   | {
       kind: 'container';
       container_id: string;
@@ -365,9 +357,6 @@ export function sidebarRevealTarget(
       return { view: 'library', id: selection.image_id };
     case 'calendar':
       return { view: 'calendar', id: null };
-    // Home threads have no sidebar view: each opens from its agent's page.
-    case 'home-thread':
-      return null;
     // Project files render inside the workspace tree's file group but are
     // keyed by path, not workspace id — switch to the library view only.
     case 'file':

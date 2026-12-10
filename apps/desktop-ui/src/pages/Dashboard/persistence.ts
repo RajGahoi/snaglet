@@ -42,7 +42,6 @@ const paneKinds = {
   file: true,
   'get-started': true,
   hook: true,
-  'home-thread': true,
   'hook-create': true,
   hub: true,
   image: true,

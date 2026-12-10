@@ -4,7 +4,7 @@ import { FlowerAvatar } from '@desktop/components/agentCursor/FlowerAvatar';
 import styles from './PartyAvatar.module.scss';
 
 /** One side of a home thread, as far as its avatar needs to know. */
-export type PartyAvatarParty =
+type PartyAvatarParty =
   | {
       kind: 'agent';
       agentId: string;

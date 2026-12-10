@@ -63,10 +63,8 @@ function normalizeThreadSummary(raw: unknown): ThreadSummary {
   const dispatchMode: ThreadSummary['dispatchMode'] =
     parsedDispatch.status === 'supported' ? parsedDispatch.mode : undefined;
   const kind = thread.kind === 'home' || thread.kind === 'chat' ? thread.kind : undefined;
-  const homeAgentId = thread.homeAgentId ?? thread.home_agent_id;
   return {
     ...(kind ? { kind } : {}),
-    ...(typeof homeAgentId === 'string' ? { homeAgentId } : {}),
     id: String(thread.id ?? ''),
     agentId: String(thread.agentId ?? thread.agent_id ?? ''),
     title: (thread.title as string | null | undefined) ?? null,

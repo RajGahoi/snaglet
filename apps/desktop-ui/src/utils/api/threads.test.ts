@@ -175,14 +175,14 @@ describe('threadsApi.get — project scope', () => {
 });
 
 describe('threadsApi.get — thread kind', () => {
-  it('carries a home thread’s kind and agent, and leaves kind unset when the server omits it', async () => {
+  it('carries a home thread’s kind and leaves kind unset when the server omits it', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           success: true,
-          data: { id: 'thread-home-1', kind: 'home', home_agent_id: 'agent-1' },
+          data: { id: 'thread-home-1', kind: 'home' },
         }),
       })
       .mockResolvedValueOnce({
@@ -194,13 +194,8 @@ describe('threadsApi.get — thread kind', () => {
         json: async () => ({ success: true, data: { id: 'thread-2' } }),
       });
     vi.stubGlobal('fetch', fetchMock);
-    await expect(threadsApi.get('thread-home-1')).resolves.toMatchObject({
-      kind: 'home',
-      homeAgentId: 'agent-1',
-    });
-    const chat = await threadsApi.get('thread-1');
-    expect(chat.kind).toBe('chat');
-    expect(chat.homeAgentId).toBeUndefined();
+    expect((await threadsApi.get('thread-home-1')).kind).toBe('home');
+    expect((await threadsApi.get('thread-1')).kind).toBe('chat');
     expect((await threadsApi.get('thread-2')).kind).toBeUndefined();
   });
 });

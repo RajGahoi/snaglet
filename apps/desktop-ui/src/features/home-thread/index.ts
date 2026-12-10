@@ -1,2 +1,2 @@
-export { PartyAvatar, type PartyAvatarParty } from './PartyAvatar';
+export { PartyAvatar } from './PartyAvatar';
 export { PartyName } from './PartyName';

@@ -41,8 +41,6 @@ export interface ThreadSummary {
    * server omits it.
    */
   kind?: 'chat' | 'home';
-  /** The agent a home thread belongs to; null on every other thread. */
-  homeAgentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }

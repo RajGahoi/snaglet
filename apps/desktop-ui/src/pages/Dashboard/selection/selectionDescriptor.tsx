@@ -2,7 +2,6 @@ import { type ReactNode } from 'react';
 import {
   BoxIcon,
   ChatBubbleIcon,
-  HomeThreadIcon,
   DocIcon,
   HookIcon,
   ImageIcon,
@@ -35,7 +34,6 @@ export type SelectionKind =
   | 'doc'
   | 'file'
   | 'thread'
-  | 'home-thread'
   | 'image'
   | 'calendar'
   | 'project'
@@ -263,14 +261,6 @@ function selectionDescriptor(
       id: selection.thread_id,
       title: selection.node?.title || `Thread ${selection.thread_id}`,
       icon: <ChatBubbleIcon />,
-    };
-  }
-  if (selection.kind === 'home-thread') {
-    return {
-      kind: 'home-thread',
-      id: selection.thread_id,
-      title: selection.title || 'Home thread',
-      icon: <HomeThreadIcon size={14} />,
     };
   }
   if (selection.kind === 'file') {
