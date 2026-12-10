@@ -89,8 +89,6 @@ export interface AgentRow {
    * is archived, never purged, so its runs keep their author.
    */
   parentAgentId: string | null;
-  /** Whether this agent takes part in DMs. Default true. */
-  dmEnabled: boolean;
 }
 
 /** Outcome of a permanent `purge()` (the ghost repoint). Counts the private
@@ -164,7 +162,6 @@ export interface UpdateAgentInput {
   cursorFlower?: string | null;
   cursorColor?: string | null;
   cursorSpec?: Record<string, unknown> | null;
-  dmEnabled?: boolean;
 }
 
 class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput> {
@@ -192,7 +189,6 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         cursorColor: 'cursor_color',
         cursorSpec: 'cursor_spec',
         parentAgentId: 'parent_agent_id',
-        dmEnabled: 'dm_enabled',
       },
     });
   }
@@ -232,8 +228,7 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         a.archived,
         a.archived_at             AS "archivedAt",
         a.deleted_at              AS "deletedAt",
-        a.parent_agent_id         AS "parentAgentId",
-        a.dm_enabled              AS "dmEnabled"
+        a.parent_agent_id         AS "parentAgentId"
       FROM ${this.qualifiedTable} a
     `.trim();
   }

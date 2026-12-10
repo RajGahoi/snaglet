@@ -43,8 +43,6 @@ export interface SnagletAgent {
    * Intended for small-context models that can't afford the full core catalog.
    */
   toolAccessAdvertiseAllowedOnly?: boolean;
-  /** Whether other parties may DM this agent (agents.dm_enabled); absent reads as on. */
-  dmEnabled?: boolean;
   /** MCP server ids enabled for this agent (per-agent enablement; live tools). */
   mcpServers: string[] | null;
   toolOverrides: Record<string, unknown> | null;
