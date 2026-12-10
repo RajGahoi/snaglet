@@ -2,13 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'reac
 import type { SnagletAgent } from '@snaglet/shared/types';
 import { Button, EmptyState } from '@desktop/components';
 import { PartyAvatar, PartyName } from '@desktop/features/home-thread';
-import {
-  agentsApi,
-  threadsApi,
-  userProfileApi,
-  type ThreadMessage,
-  type ThreadParticipant,
-} from '@desktop/utils/api';
+import { agentsApi, threadsApi, type ThreadMessage } from '@desktop/utils/api';
+import { useUserProfile } from '@desktop/features/user-profile/userProfile';
 import { onLibraryEvent } from '@desktop/utils/workspaceEvents';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { MessageList } from '../ChatView/MessageList/MessageList';
@@ -51,7 +46,6 @@ function agentAuthor(agentId: string, agent: SnagletAgent | null): MessageAuthor
     avatar: (
       <PartyAvatar
         party={{
-          kind: 'agent',
           agentId,
           cursorSpec: agent?.cursorSpec ?? null,
           avatarUrl: agent?.avatarUrl ?? null,
@@ -87,7 +81,7 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
     historyError,
     retryHistory,
     working,
-    participantAgentIds,
+    participantAgentIds: agentIds,
     sendMessage,
     stopGeneration,
     pendingClarification,
@@ -105,25 +99,9 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
     agentStatuses,
   } = useChatStream(threadId);
 
-  const [participants, setParticipants] = useState<ThreadParticipant[] | null>(null);
-  const [participantsError, setParticipantsError] = useState<string | null>(null);
   const [agents, setAgents] = useState<ReadonlyMap<string, SnagletAgent>>(() => new Map());
-  const [userName, setUserName] = useState('You');
-
-  useEffect(() => {
-    let canceled = false;
-    threadsApi.listParticipants(threadId).then(
-      (rows) => {
-        if (!canceled) setParticipants(rows);
-      },
-      (err: unknown) => {
-        if (!canceled) setParticipantsError(getErrorMessage(err));
-      }
-    );
-    return () => {
-      canceled = true;
-    };
-  }, [threadId]);
+  const { profile } = useUserProfile();
+  const userName = profile?.name.trim() || 'You';
 
   useEffect(() => {
     let canceled = false;
@@ -134,24 +112,10 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
       },
       (err: unknown) => console.error('HomeThreadView: failed to load agents', getErrorMessage(err))
     );
-    userProfileApi.get().then(
-      (profile) => {
-        if (!canceled && profile.name.trim()) setUserName(profile.name.trim());
-      },
-      (err: unknown) =>
-        console.error('HomeThreadView: failed to load the user', getErrorMessage(err))
-    );
     return () => {
       canceled = true;
     };
   }, []);
-
-  const agentIds = useMemo(() => {
-    const fromParticipants = (participants ?? [])
-      .filter((p) => p.kind === 'agent' && p.agentId)
-      .map((p) => p.agentId);
-    return fromParticipants.length > 0 ? fromParticipants : participantAgentIds;
-  }, [participants, participantAgentIds]);
 
   const agentNameById = useMemo(
     () => new Map([...agents.values()].map((agent) => [agent.id, agent.name])),
@@ -272,7 +236,6 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
                 key={id}
                 size={24}
                 party={{
-                  kind: 'agent',
                   agentId: id,
                   cursorSpec: agent?.cursorSpec ?? null,
                   avatarUrl: agent?.avatarUrl ?? null,
@@ -282,7 +245,7 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
           })}
         </span>
         <h2 className={styles.title}>
-          {agentNames.length > 0 && participants ? homeThreadTitle : title || 'Home thread'}
+          {agentNames.length > 0 && agents.size > 0 ? homeThreadTitle : title || 'Home thread'}
         </h2>
         <span className={styles.actions}>
           <Button
@@ -307,12 +270,6 @@ export const HomeThreadView: FC<HomeThreadViewProps> = ({
           <ClearThreadButton onClear={() => setShowClear(true)} />
         </span>
       </header>
-
-      {participantsError && (
-        <p className={styles.error} role="alert">
-          Couldn’t load this home thread’s agent: {participantsError}
-        </p>
-      )}
 
       <div className={styles.chat}>
         <MessageList

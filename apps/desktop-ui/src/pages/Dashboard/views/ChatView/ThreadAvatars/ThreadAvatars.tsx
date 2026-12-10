@@ -95,7 +95,6 @@ const AgentAvatarButton: FC<AgentAvatarButtonProps> = ({
           <PartyAvatar
             size={34}
             party={{
-              kind: 'agent',
               agentId,
               cursorSpec: agent?.cursorSpec ?? null,
               avatarUrl: agent?.avatarUrl ?? null,

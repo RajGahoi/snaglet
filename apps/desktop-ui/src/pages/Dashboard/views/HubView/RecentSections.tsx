@@ -220,7 +220,6 @@ const ThreadGlyph: FC<{ row: HubThreadRow }> = ({ row }) => {
   return (
     <PartyAvatar
       party={{
-        kind: 'agent',
         agentId: first.id,
         cursorSpec: first.cursorSpec,
         avatarUrl: first.avatarUrl,

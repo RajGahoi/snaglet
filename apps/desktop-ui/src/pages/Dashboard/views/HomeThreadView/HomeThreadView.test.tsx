@@ -10,7 +10,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SnagletAgent } from '@snaglet/shared/types';
-import type { ThreadMessage, ThreadParticipant } from '@desktop/utils/api';
+import type { ThreadMessage } from '@desktop/utils/api';
 import type { UseChatStreamResult } from '../ChatView/hooks/types';
 
 vi.hoisted(() => {
@@ -82,16 +82,6 @@ function agent(id: string, name: string): SnagletAgent {
   return { id, name, archived: false, archivedAt: null } as unknown as SnagletAgent;
 }
 
-function participant(kind: 'agent' | 'user', agentId = ''): ThreadParticipant {
-  return {
-    id: `participant-${kind}-${agentId}`,
-    threadId: THREAD,
-    memberId: `member-${kind}-${agentId}`,
-    kind,
-    agentId,
-  } as ThreadParticipant;
-}
-
 function message(over: Partial<ThreadMessage> & { id: string }): ThreadMessage {
   return {
     threadId: THREAD,
@@ -146,7 +136,7 @@ function chatStream(over: Partial<UseChatStreamResult> = {}): UseChatStreamResul
 beforeEach(() => {
   vi.clearAllMocks();
   stream.current = chatStream();
-  api.listParticipants.mockResolvedValue([participant('agent', AGENT_A), participant('user')]);
+  api.listParticipants.mockResolvedValue([]);
   api.markRead.mockResolvedValue(null);
   api.listAgents.mockResolvedValue([agent(AGENT_A, 'Test Agent A')]);
   api.getUser.mockResolvedValue({ id: 'user-1', name: 'Test User' });
@@ -172,18 +162,30 @@ describe('HomeThreadView', () => {
     expect(stream.current?.sendMessage).toHaveBeenCalledWith('hello');
   });
 
-  it('heads the thread as the agent’s home thread', async () => {
-    render(<HomeThreadView threadId={THREAD} title="Test Agent A · Home thread" />);
-
+  it('uses the streamed participants without fetching them again', async () => {
+    stream.current = chatStream({ participantAgentIds: [] });
+    const view = render(<HomeThreadView threadId={THREAD} title="Cached title" />);
+    expect(screen.getByRole('heading', { name: 'Cached title' })).toBeInTheDocument();
+    stream.current = chatStream();
+    view.rerender(<HomeThreadView threadId={THREAD} title="Cached title" />);
     expect(
       await screen.findByRole('heading', { name: 'Test Agent A · Home thread' })
     ).toBeInTheDocument();
+    expect(api.listParticipants).not.toHaveBeenCalled();
+  });
+
+  it('shows participant-load failures from the chat stream and retries', async () => {
+    stream.current = chatStream({ historyError: 'Could not load participants' });
+    render(<HomeThreadView threadId={THREAD} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load participants');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(stream.current?.retryHistory).toHaveBeenCalledOnce();
   });
 
   it('marks read only once the history has loaded, once per stored message', async () => {
     stream.current = chatStream({ loading: true });
     const view = render(<HomeThreadView threadId={THREAD} />);
-    await waitFor(() => expect(api.listParticipants).toHaveBeenCalled());
+    await waitFor(() => expect(api.listAgents).toHaveBeenCalled());
     await act(async () => {
       await Promise.resolve();
     });

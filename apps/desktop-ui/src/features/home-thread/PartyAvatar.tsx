@@ -3,15 +3,12 @@ import { defaultCursorSpec, type CursorSpec } from '@snaglet/shared/cursor';
 import { FlowerAvatar } from '@desktop/components/agentCursor/FlowerAvatar';
 import styles from './PartyAvatar.module.scss';
 
-/** One side of a home thread, as far as its avatar needs to know. */
-type PartyAvatarParty =
-  | {
-      kind: 'agent';
-      agentId: string;
-      cursorSpec?: CursorSpec | null;
-      avatarUrl?: string | null;
-    }
-  | { kind: 'user'; name: string };
+/** A home thread's agent, as far as its avatar needs to know. */
+interface PartyAvatarParty {
+  agentId: string;
+  cursorSpec?: CursorSpec | null;
+  avatarUrl?: string | null;
+}
 
 interface PartyAvatarProps {
   party: PartyAvatarParty;
@@ -26,8 +23,6 @@ interface PartyAvatarProps {
  */
 export const PartyAvatar: FC<PartyAvatarProps> = ({ party, size = 28 }) => {
   const style = { '--party-avatar-size': `${size}px` } as CSSProperties;
-  // The person gets no avatar: the name carries a muted "(you)" instead.
-  if (party.kind === 'user') return null;
   return (
     <span
       className={`${styles.avatar} ${party.avatarUrl ? styles.picture : ''}`}
