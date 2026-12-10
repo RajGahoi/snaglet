@@ -5,9 +5,6 @@
 import type { CursorSpec } from '../cursor/types';
 
 /**
- * Core agent domain node returned from the agents API.
- */
-/**
  * An agent's home thread as one local user sees it
  * (`GET /api/agents/:id/home-thread`).
  */
@@ -20,6 +17,9 @@ export interface HomeThreadSummary {
   lastMessageAt: string | null;
 }
 
+/**
+ * Core agent domain node returned from the agents API.
+ */
 export interface SnagletAgent {
   id: string;
   name: string;
