@@ -31,7 +31,7 @@ function posInt(v: unknown, name: string): number | undefined | string {
   return v;
 }
 
-const META_KEYS = new Set(['safetyMarginPct', 'cacheTtl', 'contextCompression', 'summary']);
+const META_KEYS = new Set(['safetyMarginPct', 'cacheTtl', 'contextCompression']);
 
 /** Validate the agent-supplied metadata; returns the clean object or an error string. */
 export function parseModelMetadata(raw: unknown): ModelMetadata | string {
@@ -73,22 +73,6 @@ export function parseModelMetadata(raw: unknown): ModelMetadata | string {
       cc.tailMessages = t;
     }
     out.contextCompression = cc;
-  }
-  if (raw.summary != null) {
-    const s = raw.summary;
-    if (!isRecord(s)) return '`metadata.summary` must be an object.';
-    const extra = Object.keys(s).filter((k) => k !== 'maxWords' && k !== 'tokenThreshold');
-    if (extra.length) return `Unsupported summary key(s): ${extra.join(', ')}.`;
-    const sm: NonNullable<ModelMetadata['summary']> = {};
-    for (const k of ['maxWords', 'tokenThreshold'] as const) {
-      if (s[k] == null) continue;
-      const v = s[k];
-      if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) {
-        return `\`metadata.summary.${k}\` must be a positive integer.`;
-      }
-      sm[k] = v;
-    }
-    out.summary = sm;
   }
   return out;
 }

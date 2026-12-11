@@ -94,7 +94,6 @@ export { CONVERSATION_STOP_REASON_COPY, CONVERSATION_STOP_CONTINUABLE } from './
 // Model / provider metadata
 export type {
   ContextCompressionMeta,
-  SummaryMeta,
   ModelEntitlementMeta,
   ModelMetadata,
   ProviderDefaultMetadata,
