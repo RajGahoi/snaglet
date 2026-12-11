@@ -498,14 +498,16 @@ async function executeTrim(
 
   // 1b. persisted compactions. A compaction summarizes turns up to a cut; once any history is
   //     removed it may describe turns that are gone, and a kept cut would also keep hiding the
-  //     units before it. Clearing the column makes replay use the retained history in full, and
-  //     the next fold summarizes what is still there. The text stays as an ordinary summary. Its
-  //     coverage is zeroed with the column: it counts replay units, which no longer line up.
+  //     units before it. Deleting the fold rows through their node spine cascades embeddings,
+  //     links, and memory provenance links, so replay uses the retained history in full and the
+  //     next fold summarizes what is still there.
   if (removedMessageIds.length > 0) {
     await tx.query(
-      `UPDATE public.thread_summaries
-          SET compaction = NULL, messages_covered = 0, last_message_id = NULL
-        WHERE thread_id = $1 AND compaction IS NOT NULL`,
+      `DELETE FROM public.nodes
+        WHERE id IN (
+          SELECT id FROM public.thread_summaries
+           WHERE thread_id = $1 AND compaction IS NOT NULL
+        )`,
       [threadId]
     );
   }
