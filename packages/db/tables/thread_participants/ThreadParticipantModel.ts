@@ -223,16 +223,19 @@ class ThreadParticipantModelClass extends Model<ThreadParticipantRow> {
    * Move the member's read cursor in a thread forward to `at` (default: the
    * database's now(), the clock `messages.created_at` is written with). It
    * never moves back: a stale or out-of-order mark keeps the later cursor.
+   * False when the member is not a participant of the thread.
    */
-  async markRead(threadId: string, memberId: string, at?: Date): Promise<void> {
-    await this.query(
+  async markRead(threadId: string, memberId: string, at?: Date): Promise<boolean> {
+    const rows = await this.query<{ id: string }>(
       `UPDATE public.thread_participants
           SET last_read_at = GREATEST(
                 COALESCE(last_read_at, '-infinity'::timestamptz),
                 COALESCE($3::timestamptz, now()))
-        WHERE thread_id = $1 AND member_id = $2`,
+        WHERE thread_id = $1 AND member_id = $2
+        RETURNING id`,
       [threadId, memberId, at ?? null]
     );
+    return rows.length > 0;
   }
 
   /** Update per-participant overrides for this agent in this thread. */

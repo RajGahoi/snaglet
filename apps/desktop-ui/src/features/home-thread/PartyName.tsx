@@ -7,7 +7,7 @@ interface PartyNameProps {
   isYou?: boolean;
 }
 
-/** A DM party's name; the person's own gets a muted "(you)" after it. */
+/** A home thread party's name; the person's own gets a muted "(you)" after it. */
 export const PartyName: FC<PartyNameProps> = ({ name, isYou = false }) => (
   <>
     {name}

@@ -1,6 +1,6 @@
 @use '../../styles/abstracts' as *;
 
-// DmAvatar — a DM party's avatar. Agents show their generated flower
+// PartyAvatar — a home thread party's avatar. Agents show their generated flower
 // (no frame) or an uploaded picture in the roster's square frame; the
 // user has no avatar (the name carries "(you)").
 
@@ -9,8 +9,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--dm-avatar-size, 28px);
-  height: var(--dm-avatar-size, 28px);
+  width: var(--party-avatar-size, 28px);
+  height: var(--party-avatar-size, 28px);
   overflow: visible;
 }
 

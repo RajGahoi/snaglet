@@ -1,71 +1,83 @@
-/** Real PostgreSQL coverage of the agent DM schema: thread kind, the DM
- * pair key, the participant read cursor and the agent dm_enabled flag. */
+/** Real PostgreSQL coverage of the home-thread schema: thread kind, the
+ * home agent key, and the participant read cursor. */
 
 import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 import { visibleThreadRowSql } from '@snaglet/db/tables/threads/visibility';
 import { Agents, ThreadParticipants, Threads, getDb } from '@snaglet/db';
 
-const PREFIX = 'dm1';
+const PREFIX = 'home1';
 const THREAD = `thread-${PREFIX}-main`;
-const DM_THREAD = `thread-${PREFIX}-dm`;
-const DM_THREAD_B = `thread-${PREFIX}-dmb`;
+const HOME_THREAD = `thread-${PREFIX}-home`;
+const HOME_THREAD_B = `thread-${PREFIX}-homeb`;
 const AGENT = `agent-${PREFIX}-a`;
 
 async function cleanup(): Promise<void> {
   const pool = getDb();
   await pool.query(`DELETE FROM thread_participants WHERE thread_id = ANY($1::text[])`, [
-    [THREAD, DM_THREAD, DM_THREAD_B],
+    [THREAD, HOME_THREAD, HOME_THREAD_B],
+  ]);
+  await pool.query(`DELETE FROM nodes WHERE id = ANY($1::text[])`, [
+    [THREAD, HOME_THREAD, HOME_THREAD_B],
   ]);
   await pool.query(`DELETE FROM members WHERE agent_id = $1`, [AGENT]);
   await pool.query(`DELETE FROM agents WHERE id = $1`, [AGENT]);
-  await pool.query(`DELETE FROM nodes WHERE id = ANY($1::text[])`, [
-    [THREAD, DM_THREAD, DM_THREAD_B],
-  ]);
 }
 
-describe('agent DMs schema', () => {
+async function createAgent(): Promise<void> {
+  await Agents.create({
+    id: AGENT,
+    name: AGENT,
+    providerId: null,
+    modelId: null,
+    credentialId: null,
+  });
+}
+
+describe('home thread schema', () => {
   beforeEach(cleanup);
   afterAll(cleanup);
 
   it('threads default to kind chat', async () => {
     const thread = await Threads.create({ id: THREAD, title: 'Test thread' });
     expect(thread.kind).toBe('chat');
-    expect(thread.dmPairKey).toBeNull();
+    expect(thread.homeAgentId).toBeNull();
   });
 
-  it('creates a dm thread with a pair key', async () => {
-    const thread = await Threads.create({
-      id: DM_THREAD,
-      kind: 'dm',
-      dmPairKey: 'member-a:member-b',
-    });
-    expect(thread.kind).toBe('dm');
-    expect(thread.dmPairKey).toBe('member-a:member-b');
+  it("creates an agent's home thread and finds it by agent", async () => {
+    await createAgent();
+    const thread = await Threads.create({ id: HOME_THREAD, kind: 'home', homeAgentId: AGENT });
+    expect(thread.kind).toBe('home');
+    expect(thread.homeAgentId).toBe(AGENT);
+    expect((await Threads.findHomeThread(AGENT))?.id).toBe(HOME_THREAD);
+    expect(await Threads.findHomeThread(`${AGENT}-none`)).toBeNull();
+    expect(await Threads.listHomeThreadIds([THREAD, HOME_THREAD])).toEqual([HOME_THREAD]);
   });
 
-  it('hides a dm thread from lists but still resolves it by id', async () => {
+  it('hides a home thread from lists but still resolves it by id', async () => {
+    await createAgent();
     await Threads.create({ id: THREAD, title: 'Test thread' });
-    await Threads.create({ id: DM_THREAD, kind: 'dm', dmPairKey: 'member-a:member-b' });
+    await Threads.create({ id: HOME_THREAD, kind: 'home', homeAgentId: AGENT });
     const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
     expect(ids(await Threads.listAllOrdered())).toContain(THREAD);
-    expect(ids(await Threads.listAllOrdered())).not.toContain(DM_THREAD);
-    expect(ids(await Threads.findFlat())).not.toContain(DM_THREAD);
-    expect(ids(await Threads.list())).not.toContain(DM_THREAD);
-    expect((await Threads.findById(DM_THREAD))?.kind).toBe('dm');
+    expect(ids(await Threads.listAllOrdered())).not.toContain(HOME_THREAD);
+    expect(ids(await Threads.findFlat())).not.toContain(HOME_THREAD);
+    expect(ids(await Threads.list())).not.toContain(HOME_THREAD);
+    expect((await Threads.findById(HOME_THREAD))?.kind).toBe('home');
   });
 
-  it('visibleThreadRowSql keeps LEFT JOIN misses and hides dm threads', async () => {
+  it('visibleThreadRowSql keeps LEFT JOIN misses and hides home threads', async () => {
     const pool = getDb();
     const DOC = `doc-${PREFIX}-orient`;
+    await createAgent();
     await Threads.create({ id: THREAD, title: 'Test thread' });
-    await Threads.create({ id: DM_THREAD, kind: 'dm', dmPairKey: 'member-a:member-b' });
+    await Threads.create({ id: HOME_THREAD, kind: 'home', homeAgentId: AGENT });
     await pool.query(`INSERT INTO nodes (id, type) VALUES ($1, 'doc')`, [DOC]);
     try {
       const { rows } = await pool.query(
         `SELECT n.id FROM public.nodes n
            LEFT JOIN public.threads t ON t.id = n.id
           WHERE n.id = ANY($1::text[]) AND ${visibleThreadRowSql('t')}`,
-        [[DOC, THREAD, DM_THREAD]]
+        [[DOC, THREAD, HOME_THREAD]]
       );
       expect(rows.map((r: { id: string }) => r.id).sort()).toEqual([DOC, THREAD].sort());
     } finally {
@@ -73,24 +85,30 @@ describe('agent DMs schema', () => {
     }
   });
 
-  it('dm thread requires a pair key', async () => {
-    await expect(Threads.create({ id: DM_THREAD, kind: 'dm' })).rejects.toThrow();
-    // The database refuses it too, not only the model.
-    await getDb().query(`INSERT INTO nodes (id, type) VALUES ($1, 'thread')`, [DM_THREAD]);
+  it('a home thread requires its agent, and a chat thread takes none', async () => {
+    await createAgent();
+    await expect(Threads.create({ id: HOME_THREAD, kind: 'home' })).rejects.toThrow();
     await expect(
-      getDb().query(`INSERT INTO threads (id, kind) VALUES ($1, 'dm')`, [DM_THREAD])
+      Threads.create({ id: THREAD, kind: 'chat', homeAgentId: AGENT })
+    ).rejects.toThrow();
+    // The database refuses both too, not only the model.
+    await getDb().query(`INSERT INTO nodes (id, type) VALUES ($1, 'thread')`, [HOME_THREAD]);
+    await expect(
+      getDb().query(`INSERT INTO threads (id, kind) VALUES ($1, 'home')`, [HOME_THREAD])
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
-      getDb().query(`INSERT INTO threads (id, kind, dm_pair_key) VALUES ($1, 'chat', 'x:y')`, [
-        DM_THREAD,
+      getDb().query(`INSERT INTO threads (id, kind, home_agent_id) VALUES ($1, 'chat', $2)`, [
+        HOME_THREAD,
+        AGENT,
       ])
     ).rejects.toMatchObject({ code: '23514' });
   });
 
-  it('pair key is unique', async () => {
-    await Threads.create({ id: DM_THREAD, kind: 'dm', dmPairKey: 'member-a:member-b' });
+  it('an agent has one home thread', async () => {
+    await createAgent();
+    await Threads.create({ id: HOME_THREAD, kind: 'home', homeAgentId: AGENT });
     await expect(
-      Threads.create({ id: DM_THREAD_B, kind: 'dm', dmPairKey: 'member-a:member-b' })
+      Threads.create({ id: HOME_THREAD_B, kind: 'home', homeAgentId: AGENT })
     ).rejects.toMatchObject({ code: '23505' });
   });
 
@@ -137,16 +155,5 @@ describe('agent DMs schema', () => {
 
     const read = (await ThreadParticipants.listByThread(THREAD))[0];
     expect(new Date(read!.lastReadAt!).toISOString()).toBe(future.toISOString());
-  });
-
-  it('agents default dm_enabled true', async () => {
-    const agent = await Agents.create({
-      id: AGENT,
-      name: AGENT,
-      providerId: null,
-      modelId: null,
-      credentialId: null,
-    });
-    expect(agent.dmEnabled).toBe(true);
   });
 });

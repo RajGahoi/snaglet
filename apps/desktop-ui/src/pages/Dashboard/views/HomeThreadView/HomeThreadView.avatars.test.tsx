@@ -1,8 +1,8 @@
 /**
- * DmView — a home thread's agent settings: the agent's avatar sits above the
+ * HomeThreadView — a home thread's agent settings: the agent's avatar sits above the
  * composer, as in a workspace thread, and opens the agent's settings for this
- * thread. A DM is between exactly its two parties, so there is no add chip
- * and no "Remove from thread". An agent-to-agent DM shows no avatar row.
+ * thread. A home thread belongs to exactly one agent, so there is no add chip
+ * and no "Remove from thread". The header carries Clear, not Trim.
  *
  * The avatar row, its popover and the agent detail form are the real shared
  * components; the agent form's heavy editors and the realtime transcript are
@@ -22,7 +22,7 @@ vi.hoisted(() => {
 
 const api = vi.hoisted(() => ({
   listParticipants: vi.fn(),
-  markDmRead: vi.fn(),
+  markRead: vi.fn(),
   deleteThread: vi.fn(),
   updateParticipantOverrides: vi.fn(),
   clear: vi.fn(),
@@ -39,7 +39,7 @@ vi.mock('@desktop/utils/api', async (importOriginal) => {
     threadsApi: {
       ...actual.threadsApi,
       listParticipants: (threadId: string) => api.listParticipants(threadId),
-      markDmRead: (threadId: string) => api.markDmRead(threadId),
+      markRead: (threadId: string) => api.markRead(threadId),
       delete: (threadId: string) => api.deleteThread(threadId),
       updateParticipantOverrides: (...a: unknown[]) => api.updateParticipantOverrides(...a),
       clear: (...a: unknown[]) => api.clear(...a),
@@ -58,7 +58,7 @@ vi.mock('../ChatView/hooks/useChatStream', () => ({
   useChatStream: () => stream.current,
 }));
 vi.mock('../ChatView/Composer/Composer', () => ({
-  Composer: () => <div data-testid="dm-composer" />,
+  Composer: () => <div data-testid="home-composer" />,
 }));
 
 // The heavy editors of the popover's More settings page.
@@ -85,11 +85,10 @@ vi.mock('@desktop/features/skills', async (importOriginal) => ({
   ThreadSkillsSection: () => null,
 }));
 
-import { DmView } from './DmView';
+import { HomeThreadView } from './HomeThreadView';
 
-const THREAD = 'thread-dm-1111111111111-aaaaaaaaa';
+const THREAD = 'thread-home-1111111111111-aaaaaaaaa';
 const AGENT_A = 'test-agent-a';
-const AGENT_B = 'test-agent-b';
 
 function agent(id: string, name: string): SnagletAgent {
   return {
@@ -170,11 +169,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   stream.current = chatStream();
   api.listParticipants.mockResolvedValue([participant('agent', AGENT_A), participant('user')]);
-  api.markDmRead.mockResolvedValue(null);
-  api.listAgents.mockResolvedValue([
-    agent(AGENT_A, 'Test Agent A'),
-    agent(AGENT_B, 'Test Agent B'),
-  ]);
+  api.markRead.mockResolvedValue(null);
+  api.listAgents.mockResolvedValue([agent(AGENT_A, 'Test Agent A')]);
   api.getUser.mockResolvedValue({ id: 'user-1', name: 'Test User' });
   api.updateParticipantOverrides.mockImplementation(
     async (_threadId: string, agentId: string, patch: Partial<ThreadParticipant>) => ({
@@ -186,9 +182,9 @@ beforeEach(() => {
   api.getContextUsage.mockResolvedValue({ percent: 35 });
 });
 
-describe('DmView — the agent avatar above the composer', () => {
+describe('HomeThreadView — the agent avatar above the composer', () => {
   it('a home thread shows its agent’s avatar with the context ring and no add chip', async () => {
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
 
     const row = await screen.findByRole('group', { name: 'Agents in this thread' });
     expect(
@@ -199,7 +195,7 @@ describe('DmView — the agent avatar above the composer', () => {
 
   it('the avatar opens the agent’s settings, edited through the chat settings API, with no remove', async () => {
     const user = userEvent.setup();
-    render(<DmView threadId={THREAD} />);
+    render(<HomeThreadView threadId={THREAD} />);
     await user.click(await screen.findByRole('button', { name: /^Test Agent A,/ }));
 
     const popover = await screen.findByRole('dialog', { name: 'Test Agent A in this thread' });
@@ -217,17 +213,10 @@ describe('DmView — the agent avatar above the composer', () => {
     );
   });
 
-  it('an agent-to-agent thread has no avatar row', async () => {
-    api.listParticipants.mockResolvedValue([
-      participant('agent', AGENT_A),
-      participant('agent', AGENT_B),
-    ]);
-    stream.current = chatStream({ participantAgentIds: [AGENT_A, AGENT_B], participantCount: 2 });
-    render(<DmView threadId={THREAD} />);
+  it('the header carries Clear, not Trim older messages', async () => {
+    render(<HomeThreadView threadId={THREAD} />);
 
-    await screen.findByText(/read only/i);
-    expect(screen.queryByRole('group', { name: 'Agents in this thread' })).toBeNull();
-    // The header carries Clear; Trim older messages is gone.
+    await screen.findByRole('group', { name: 'Agents in this thread' });
     expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Trim older messages' })).toBeNull();
   });
