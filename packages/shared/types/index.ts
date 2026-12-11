@@ -6,6 +6,7 @@
 // API contract types
 export type {
   SnagletAgent,
+  HomeThreadSummary,
   HealthResponse,
   ApiSuccess,
   ApiFailure,

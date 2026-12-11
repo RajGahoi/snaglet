@@ -189,8 +189,8 @@ export async function estimateThreadUsage(
     threadRuntimeConfig,
     isGroup: participantAgentIds.length > 1,
     dispatchMode: thread.dispatchMode ?? 'mentioned',
-    // A DM / home thread gets its own prompt variant, as on the turn path.
-    isDm: thread.kind === 'dm',
+    // A home thread gets its own prompt variant, as on the turn path.
+    isHomeThread: thread.kind === 'home',
     isHelperThread: Boolean(thread.parentThreadId),
     agentTools: advertisedTools,
     onDemandBuiltinTools,

@@ -138,8 +138,8 @@ export async function dispatchToThreadInternal(
     .map((id) => agentNameMap.get(id))
     .filter((n): n is string => Boolean(n));
 
-  // A DM / home thread: one agent, no routing. Fixed for the thread's life.
-  const isDm = thread?.kind === 'dm';
+  // A home thread: one agent, no routing. Fixed for the thread's life.
+  const isHomeThread = thread?.kind === 'home';
 
   // The roster mentions resolve against. It starts as the snapshot above and is
   // re-read only when an agent joins or leaves the thread during the run
@@ -240,8 +240,8 @@ export async function dispatchToThreadInternal(
       agentId,
       name: agentNameMap.get(agentId),
     })),
-    // A DM / home thread has no routing: its start line names no mode.
-    dispatchMode: isDm ? null : dispatchRouting,
+    // A home thread has no routing: its start line names no mode.
+    dispatchMode: isHomeThread ? null : dispatchRouting,
   });
 
   let unregisterLiveWake: (() => void) | undefined;
@@ -362,7 +362,7 @@ export async function dispatchToThreadInternal(
       buildMentionContext,
       effectiveParallelDispatch,
       dispatchMode: dispatchRouting,
-      isDm,
+      isHomeThread,
       isHelperThread: Boolean(thread?.parentThreadId),
       pauseTurnTimeout: (agentId) => turnTimeouts.get(agentId)?.pause(),
       resumeTurnTimeout: (agentId) => turnTimeouts.get(agentId)?.resume(),

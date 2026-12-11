@@ -14,6 +14,8 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Commits an agent makes use your own git name and email instead of the agent's name.
+- Every agent has one home thread, made with the agent and shown on its **Home** tab. It can be
+  cleared or forked, never deleted, and goes only when the agent is deleted.
 
 ### Fixed
 
@@ -28,6 +30,8 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Compact all is gone from thread settings; use Compact on each agent's avatar.
 - The `model` tool no longer takes `metadata.summary`; nothing used those settings.
+- Agent to agent static messaging removed after the experiment proved no benefit. Upgrading to
+  this version wipes the agent to agent static messages and your home threads persist.
 
 ## [1.0.2] - 2026-12-06
 

@@ -188,11 +188,15 @@ describe('estimateThreadUsage', () => {
     expect(tokens.messagesCounted).toBe(replayFixture().length);
   });
 
-  test('composes a DM / home thread with its own variant, as the turn path does', async () => {
-    mockFindThreadById.mockResolvedValue({ id: THREAD_ID, dispatchMode: 'mentioned', kind: 'dm' });
+  test('composes a home thread with its own variant, as the turn path does', async () => {
+    mockFindThreadById.mockResolvedValue({
+      id: THREAD_ID,
+      dispatchMode: 'mentioned',
+      kind: 'home',
+    });
     await estimateThreadUsage(THREAD_ID, AGENT_ID);
     expect(mockComposeSystemPrompt).toHaveBeenCalledWith(
-      expect.objectContaining({ isDm: true, isGroup: false })
+      expect.objectContaining({ isHomeThread: true, isGroup: false })
     );
 
     mockComposeSystemPrompt.mockClear();
@@ -202,7 +206,9 @@ describe('estimateThreadUsage', () => {
       kind: 'chat',
     });
     await estimateThreadUsage(THREAD_ID, AGENT_ID);
-    expect(mockComposeSystemPrompt).toHaveBeenCalledWith(expect.objectContaining({ isDm: false }));
+    expect(mockComposeSystemPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({ isHomeThread: false })
+    );
   });
 
   test('the reported breakdown sums to the reported total', async () => {

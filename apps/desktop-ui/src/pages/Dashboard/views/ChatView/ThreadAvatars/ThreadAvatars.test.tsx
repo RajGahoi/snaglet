@@ -469,7 +469,7 @@ describe('"Remove from thread"', () => {
     expect(screen.getByRole('button', { name: 'Add an agent' })).toHaveFocus();
   });
 
-  it('is absent where the thread’s agents are fixed (a DM)', async () => {
+  it('is absent where the thread’s agents are fixed (a home thread)', async () => {
     const user = userEvent.setup();
     render(<ThreadAvatars threadId={THREAD_ID} canAdd={false} canRemove={false} />);
     await user.click(await avatar('Alpha'));
