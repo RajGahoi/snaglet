@@ -688,11 +688,11 @@ describe('thread history trimming', () => {
       await getDb().query(
         `INSERT INTO public.embeddings (id, node_id, model_id, vector, content_hash)
          SELECT $1, $2, id, $3::vector, 'fold-hash' FROM public.models LIMIT 1`,
-        [`emb-${PREFIX}-fold`, foldId, `[${Array(768).fill(1).join(',')}]`]
+        [`fold-check-${PREFIX}-embedding`, foldId, `[${Array(768).fill(1).join(',')}]`]
       );
-      const linkId = `link-${PREFIX}-fold`;
+      const linkId = `fold-check-${PREFIX}-link`;
       await getDb().query(
-        `INSERT INTO public.links (id, source_id, target_id, relation) VALUES ($1, $2, $3, 'context')`,
+        `INSERT INTO public.links (id, source_id, target_id, relation) VALUES ($1, $2, $3, 'summarizes')`,
         [linkId, foldId, ids[4]]
       );
       const p = await preview(threadId, { firstRetainedIndex: 3, removeSummaries: false });
