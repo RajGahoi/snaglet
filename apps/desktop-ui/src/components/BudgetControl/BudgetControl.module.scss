@@ -27,7 +27,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding-left: 24px;
   min-width: 0;
   max-width: 100%;
@@ -38,7 +38,7 @@
 .durationValueInput {
   width: 80px;
   min-width: 0;
-  flex: 0 1 80px;
+  flex: none;
   box-sizing: border-box;
 }
 
