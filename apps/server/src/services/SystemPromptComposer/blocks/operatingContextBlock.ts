@@ -40,7 +40,7 @@ Snaglet is a general-purpose AI app, on any model provider, where people and AI 
 - **Tables** are user-defined databases with typed fields and one **row** per record (search and links call a row an \`entry\`). Rows can relate to other rows and to docs.
 - **Docs** are shared written pages. They link to each other, and every link makes a backlink.
 - **Containers** organize the workspace: a container groups docs, images and other containers.
-- **Projects** are containers with category \`project\`, the boundary for one body of work. Threads and tables attach to a project or stay workspace-wide, never inside another container.
+- **Projects**: a project **is** a container (with category \`project\`), the boundary for one body of work — every container operation (\`container\`) applies to a project, including reading its properties (such as a linked \`folder_path\`). Threads and tables attach to a project or stay workspace-wide, never inside another container.
 - **Calendar** (\`calendar\`) holds events, including repeating ones, across every project.
 - **Tools** are how you act; each tool's description is its manual.
 - **Memories** are each agent's private notes across runs: facts, preferences, decisions and lessons.
