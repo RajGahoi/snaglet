@@ -90,7 +90,14 @@ export {
 } from './strings';
 
 // Error utilities and classes
-export { getErrorMessage, AppError, AuthError, ConflictError, RateLimitError } from './errors';
+export {
+  getErrorMessage,
+  AppError,
+  AuthError,
+  ConflictError,
+  RateLimitError,
+  badRequest,
+} from './errors';
 
 // JSON utilities
 export { safeJsonParse } from './json';

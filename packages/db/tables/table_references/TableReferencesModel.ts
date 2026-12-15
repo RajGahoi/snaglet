@@ -43,15 +43,11 @@ import {
   type TableReferenceSearchResponse,
 } from '@snaglet/shared/types';
 import {
-  AppError,
+  badRequest,
   isTableReferenceKind,
   tableReferenceKindArticle,
   tableReferenceKindName,
 } from '@snaglet/shared/utils';
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, 400);
-}
 
 /**
  * One kind's resolver. `from` joins the lockable row (`spine`) to its content

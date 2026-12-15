@@ -81,3 +81,8 @@ export class RateLimitError extends AppError {
     Object.setPrototypeOf(this, RateLimitError.prototype);
   }
 }
+
+/** Build a 400 VALIDATION_ERROR AppError. */
+export function badRequest(message: string): AppError {
+  return new AppError(message, ErrorCode.VALIDATION_ERROR, 400);
+}
