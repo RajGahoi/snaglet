@@ -23,6 +23,7 @@ import {
   scaffoldHookTs,
   validateHookName,
 } from './scaffold';
+import sharedStyles from '../BuilderPanel/BuilderPanel.module.scss';
 import styles from './HookBuilderPanel.module.scss';
 
 const HandlerEditor = lazy(() =>
@@ -364,7 +365,7 @@ export const HookBuilderPanel: FC<HookBuilderPanelProps> = ({ mode, hook, onClos
   }, [onClose]);
 
   return (
-    <div className={styles.pane}>
+    <div className={sharedStyles.pane}>
       <div className={styles.paneHeader}>
         <span className={styles.paneTitle}>{editing ? hookName : 'New script'}</span>
         {registration && hookName && (
@@ -416,32 +417,34 @@ export const HookBuilderPanel: FC<HookBuilderPanelProps> = ({ mode, hook, onClos
         )}
       </div>
       {enableError && (
-        <pre className={styles.formError} role="alert">
+        <pre className={sharedStyles.formError} role="alert">
           {enableError}
         </pre>
       )}
       {runAsError && (
-        <pre className={styles.formError} role="alert">
+        <pre className={sharedStyles.formError} role="alert">
           {runAsError}
         </pre>
       )}
-      <div className={`${styles.paneBody} ${activeTab === 'code' ? styles.paneBodyCode : ''}`}>
+      <div
+        className={`${sharedStyles.paneBody} ${activeTab === 'code' ? styles.paneBodyCode : ''}`}
+      >
         {editing && codeLoad.status === 'loading' ? (
-          <p className={styles.loading}>Loading script…</p>
+          <p className={sharedStyles.loading}>Loading script…</p>
         ) : (
           <>
             {editing && (
               <Tabs
                 value={activeTab}
                 onChange={(next) => setActiveTab(next as BuilderTab)}
-                className={styles.tabs}
+                className={sharedStyles.tabs}
                 aria-label="Script editor sections"
               >
                 <Tabs.Tab value="code">
                   Code
                   {codeDirty && (
                     <span
-                      className={styles.tabDirtyDot}
+                      className={sharedStyles.tabDirtyDot}
                       aria-hidden="true"
                       title="Unsaved changes"
                     />
@@ -459,8 +462,8 @@ export const HookBuilderPanel: FC<HookBuilderPanelProps> = ({ mode, hook, onClos
             ) : (
               <div className={styles.codeSection}>
                 {!editing && (
-                  <label className={styles.field}>
-                    <span className={styles.fieldLabel}>Script name</span>
+                  <label className={sharedStyles.field}>
+                    <span className={sharedStyles.fieldLabel}>Script name</span>
                     <TextInput
                       ref={nameRef}
                       fullWidth
@@ -470,18 +473,18 @@ export const HookBuilderPanel: FC<HookBuilderPanelProps> = ({ mode, hook, onClos
                       disabled={submitting}
                       aria-label="Script name"
                     />
-                    {nameError && <span className={styles.fieldErrorText}>{nameError}</span>}
+                    {nameError && <span className={sharedStyles.fieldErrorText}>{nameError}</span>}
                   </label>
                 )}
                 {codeLoad.status === 'error' ? (
                   <>
-                    <pre className={styles.formError} role="alert">
+                    <pre className={sharedStyles.formError} role="alert">
                       {`Couldn't load hook.ts: ${codeLoad.message}\nCode editing is disabled — saving now would overwrite the file with content that never loaded.`}
                     </pre>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className={styles.codeRetryBtn}
+                      className={sharedStyles.codeRetryBtn}
                       onClick={() => setCodeRetryNonce((nonce) => nonce + 1)}
                       disabled={submitting}
                     >
@@ -490,11 +493,11 @@ export const HookBuilderPanel: FC<HookBuilderPanelProps> = ({ mode, hook, onClos
                   </>
                 ) : (
                   <>
-                    <div className={styles.codeSectionHeader}>
-                      <span className={styles.fieldHint}>
+                    <div className={sharedStyles.codeSectionHeader}>
+                      <span className={sharedStyles.fieldHint}>
                         hook.ts is the source of truth for triggers, filters, and behavior.
                       </span>
-                      {codeDirty && <span className={styles.codeDirtyLabel}>Unsaved</span>}
+                      {codeDirty && <span className={sharedStyles.codeDirtyLabel}>Unsaved</span>}
                     </div>
                     {externalConflict && (
                       <BuilderExternalChangeNotice
@@ -513,7 +516,9 @@ export const HookBuilderPanel: FC<HookBuilderPanelProps> = ({ mode, hook, onClos
                         disabled={submitting}
                       />
                     )}
-                    <Suspense fallback={<div className={styles.codeLoading}>Loading editor…</div>}>
+                    <Suspense
+                      fallback={<div className={sharedStyles.codeLoading}>Loading editor…</div>}
+                    >
                       <HandlerEditor
                         value={code}
                         onChange={handleCodeChange}
@@ -526,7 +531,7 @@ export const HookBuilderPanel: FC<HookBuilderPanelProps> = ({ mode, hook, onClos
                       />
                     </Suspense>
                     {!hasDefaultExport(code) && (
-                      <p className={styles.codeExportHint} role="status">
+                      <p className={sharedStyles.codeExportHint} role="status">
                         No `export default` found — this script won't register until one is
                         restored.
                       </p>
@@ -536,14 +541,14 @@ export const HookBuilderPanel: FC<HookBuilderPanelProps> = ({ mode, hook, onClos
               </div>
             )}
             {submitError && (
-              <pre className={styles.formError} role="alert">
+              <pre className={sharedStyles.formError} role="alert">
                 {submitError}
               </pre>
             )}
           </>
         )}
       </div>
-      <div className={styles.paneFooter}>
+      <div className={sharedStyles.paneFooter}>
         <Button variant="ghost" size="md" onClick={handleRequestClose} disabled={submitting}>
           Cancel
         </Button>
