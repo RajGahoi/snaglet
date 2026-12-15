@@ -28,6 +28,7 @@ import {
   type ToolBuilderFormState,
   type ToolTier,
 } from './scaffold';
+import sharedStyles from '../BuilderPanel/BuilderPanel.module.scss';
 import styles from './ToolBuilderPanel.module.scss';
 
 // The CodeMirror-based editor is the heaviest thing this panel can
@@ -384,17 +385,17 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
   }, [onClose]);
 
   return (
-    <div className={styles.pane}>
+    <div className={sharedStyles.pane}>
       <div className={styles.paneHeader}>
         {editing ? `Edit ${tool?.name ?? 'tool'}` : 'New tool'}
       </div>
-      <div className={styles.paneBody}>
+      <div className={sharedStyles.paneBody}>
         {loadingExisting ? (
-          <p className={styles.loading}>Loading tool…</p>
+          <p className={sharedStyles.loading}>Loading tool…</p>
         ) : (
           <>
             {loadError && (
-              <p className={styles.formError} role="alert">
+              <p className={sharedStyles.formError} role="alert">
                 {loadError}
               </p>
             )}
@@ -402,7 +403,7 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
             <Tabs
               value={activeTab}
               onChange={(next) => setActiveTab(next as BuilderTab)}
-              className={styles.tabs}
+              className={sharedStyles.tabs}
               aria-label="Tool editor sections"
             >
               <Tabs.Tab value="details">Details</Tabs.Tab>
@@ -415,7 +416,7 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
                   // Code section header below is the real AT-accessible
                   // dirty signal.
                   <span
-                    className={styles.tabDirtyDot}
+                    className={sharedStyles.tabDirtyDot}
                     aria-hidden="true"
                     title="Unsaved code changes"
                   />
@@ -427,13 +428,13 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
               <div className={styles.codeSection}>
                 {codeLoad.status === 'error' ? (
                   <>
-                    <pre className={styles.formError} role="alert">
+                    <pre className={sharedStyles.formError} role="alert">
                       {`Couldn't load tool.ts: ${codeLoad.message}\nCode editing is disabled — saving now would overwrite the file with content that never loaded. Metadata changes can still be saved.`}
                     </pre>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className={styles.codeRetryBtn}
+                      className={sharedStyles.codeRetryBtn}
                       onClick={() => setCodeRetryNonce((nonce) => nonce + 1)}
                       disabled={submitting}
                     >
@@ -441,14 +442,14 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
                     </Button>
                   </>
                 ) : codeLoad.status === 'loading' ? (
-                  <div className={styles.codeLoading}>Loading tool.ts…</div>
+                  <div className={sharedStyles.codeLoading}>Loading tool.ts…</div>
                 ) : (
                   <>
-                    <div className={styles.codeSectionHeader}>
-                      <span className={styles.fieldHint}>
+                    <div className={sharedStyles.codeSectionHeader}>
+                      <span className={sharedStyles.fieldHint}>
                         tool.ts — the handler Snaglet calls when this tool runs.
                       </span>
-                      {codeDirty && <span className={styles.codeDirtyLabel}>Unsaved</span>}
+                      {codeDirty && <span className={sharedStyles.codeDirtyLabel}>Unsaved</span>}
                     </div>
                     {externalConflict && (
                       <BuilderExternalChangeNotice
@@ -465,7 +466,9 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
                       parametersSchema={testParametersSchema}
                       disabled={submitting}
                     />
-                    <Suspense fallback={<div className={styles.codeLoading}>Loading editor…</div>}>
+                    <Suspense
+                      fallback={<div className={sharedStyles.codeLoading}>Loading editor…</div>}
+                    >
                       <HandlerEditor
                         value={code}
                         onChange={handleCodeChange}
@@ -477,7 +480,7 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
                       />
                     </Suspense>
                     {!hasDefaultExport(code) && (
-                      <p className={styles.codeExportHint} role="status">
+                      <p className={sharedStyles.codeExportHint} role="status">
                         No `export default` found — the build will fail until the handler is
                         exported again.
                       </p>
@@ -487,8 +490,8 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
               </div>
             ) : (
               <div className={styles.form}>
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Name</span>
+                <label className={sharedStyles.field}>
+                  <span className={sharedStyles.fieldLabel}>Name</span>
                   <TextInput
                     ref={nameRef}
                     fullWidth
@@ -499,17 +502,17 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
                     aria-label="Name"
                   />
                   {nameError ? (
-                    <span className={styles.fieldErrorText}>{nameError}</span>
+                    <span className={sharedStyles.fieldErrorText}>{nameError}</span>
                   ) : (
-                    <span className={styles.fieldHint}>
+                    <span className={sharedStyles.fieldHint}>
                       Folder-safe id (letters, numbers, "-", "_") — becomes the tool's workspace
                       folder.
                     </span>
                   )}
                 </label>
 
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Description</span>
+                <label className={sharedStyles.field}>
+                  <span className={sharedStyles.fieldLabel}>Description</span>
                   <Textarea
                     value={form.description}
                     rows={2}
@@ -521,8 +524,8 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
                 </label>
 
                 <div className={styles.row}>
-                  <label className={styles.field}>
-                    <span className={styles.fieldLabel}>Category</span>
+                  <label className={sharedStyles.field}>
+                    <span className={sharedStyles.fieldLabel}>Category</span>
                     <TextInput
                       fullWidth
                       value={form.categoryPath}
@@ -535,8 +538,8 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
                     />
                   </label>
 
-                  <label className={styles.field}>
-                    <span className={styles.fieldLabel}>Tier</span>
+                  <label className={sharedStyles.field}>
+                    <span className={sharedStyles.fieldLabel}>Tier</span>
                     <Select
                       value={form.tier}
                       onChange={(e) =>
@@ -554,8 +557,8 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
                   </label>
                 </div>
 
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Keywords (comma-separated)</span>
+                <label className={sharedStyles.field}>
+                  <span className={sharedStyles.fieldLabel}>Keywords (comma-separated)</span>
                   <TextInput
                     fullWidth
                     value={keywordsText}
@@ -566,11 +569,11 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
                   />
                 </label>
 
-                <div className={styles.field}>
-                  <span className={styles.fieldLabel}>Parameters</span>
+                <div className={sharedStyles.field}>
+                  <span className={sharedStyles.fieldLabel}>Parameters</span>
                   {form.unrepresentableSchema ? (
                     <div className={styles.schemaPreview}>
-                      <p className={styles.fieldHint}>
+                      <p className={sharedStyles.fieldHint}>
                         This tool's parameters use a shape the form can't edit (nested objects,
                         typed array items, or another hand-authored JSON-Schema feature) — shown
                         read-only so saving here won't overwrite it. Edit the workspace's
@@ -592,14 +595,14 @@ export const ToolBuilderPanel: FC<ToolBuilderPanelProps> = ({ mode, tool, onClos
             )}
 
             {submitError && (
-              <pre className={styles.formError} role="alert">
+              <pre className={sharedStyles.formError} role="alert">
                 {submitError}
               </pre>
             )}
           </>
         )}
       </div>
-      <div className={styles.paneFooter}>
+      <div className={sharedStyles.paneFooter}>
         <Button variant="ghost" size="md" onClick={handleRequestClose} disabled={submitting}>
           Cancel
         </Button>
