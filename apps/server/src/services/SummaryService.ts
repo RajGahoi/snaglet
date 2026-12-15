@@ -31,14 +31,6 @@ import {
 } from './summary/threadSummaryPrompts';
 import { appendDigestSection } from './summary/digestSections';
 import { withSingleFlight } from './summary/utilityConcurrency';
-
-/**
- * Output-token cap for a thread summary. 1024 truncated long-running
- * threads' summaries mid-sentence; 2048 (~8k chars) sits
- * at the quality floor's DEFAULT_MAX_CHARS. A cap hit is still detected via
- * the provider stop reason and discarded — never stored.
- */
-export const SUMMARY_MAX_OUTPUT_TOKENS = 2048;
 import {
   loadReplaySource,
   type ReplaySource,
@@ -50,6 +42,14 @@ import {
 } from './SocketService/handlers/chatPhases/replayAssembly';
 import { isAgentRunEndedRow } from './SocketService/agentRunEnded';
 import { buildSummarizerInput } from './contextWindow/summarizerInput';
+
+/**
+ * Output-token cap for a thread summary. 1024 truncated long-running
+ * threads' summaries mid-sentence; 2048 (~8k chars) sits
+ * at the quality floor's DEFAULT_MAX_CHARS. A cap hit is still detected via
+ * the provider stop reason and discarded — never stored.
+ */
+export const SUMMARY_MAX_OUTPUT_TOKENS = 2048;
 
 interface SummarizationInput {
   threadId: string;
