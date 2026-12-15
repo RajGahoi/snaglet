@@ -99,11 +99,9 @@ export const TrimConfirmModal: FC<TrimConfirmModalProps> = ({
 
           <dt>Summaries</dt>
           <dd>
-            {preview.removeSummaries
-              ? `Removing all ${summaryImpact.removed.toLocaleString()} summaries as requested.`
-              : summaryImpact.repairedCoverage > 0
-                ? `Keeping all ${summaryImpact.preserved.toLocaleString()}. ${summaryImpact.repairedCoverage.toLocaleString()} summarize history this trim deletes — their text stays, their coverage counter resets to zero.`
-                : `Keeping all ${summaryImpact.preserved.toLocaleString()} — none of them cover deleted history.`}
+            {summaryImpact.removed > 0
+              ? `Removing all ${summaryImpact.removed.toLocaleString()} summaries.`
+              : 'No summaries in this thread.'}
           </dd>
         </dl>
 
