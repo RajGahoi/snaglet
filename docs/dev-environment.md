@@ -31,6 +31,9 @@ How to set up, run and check Snaglet from a source checkout.
 - Memory for `pnpm build:desktop`: 8 GB is enough. The desktop UI build sets
   Node's heap limit to 4 GB; a `--max-old-space-size` in your `NODE_OPTIONS`
   overrides it.
+- Memory for `pnpm typecheck:all`: peaks at about 1.5 GB (mostly the desktop UI
+  step), and subsequent runs reuse saved `tsbuildinfo` results so they run
+  faster and lighter.
 - Windows x64 (in progress): see
   [Windows development](./windows-development.md).
 - Linux is [not supported](./linux-development.md).
