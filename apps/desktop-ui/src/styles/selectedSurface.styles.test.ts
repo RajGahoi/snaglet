@@ -14,8 +14,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { contrastRatio } from '@snaglet/theme';
 import { renderTokensScss } from '@snaglet/theme/stylesheet';
-import { contrastRatio } from '@desktop/features/calendar/calendarColors';
 
 const REPO_ROOT = resolve(process.cwd(), '../..');
 const SCAN_ROOTS = ['apps/desktop-ui/src'];
