@@ -24,7 +24,7 @@ export function readMemoryProjectId(input: Record<string, unknown>): string | nu
 }
 
 /** The longest project name a label shows; a longer one is cut with an ellipsis. */
-const PROJECT_NAME_MAX = 80;
+export const PROJECT_NAME_MAX = 80;
 
 /**
  * What a memory from an archived or deleted project is called wherever it is
@@ -68,4 +68,11 @@ export function keyConflictPlace(memory: {
   }
   if (!memory.projectId) return 'global (whole workspace)';
   return name ? `in project "${name}"` : `in project ${memory.projectId}`;
+}
+
+/** One line per memory that shares a key: its id and where it lives. */
+export function keyMatchLines(
+  memories: ReadonlyArray<{ id: string } & Parameters<typeof keyConflictPlace>[0]>
+): string {
+  return memories.map((memory) => `- ${memory.id} ${keyConflictPlace(memory)}`).join('\n');
 }
